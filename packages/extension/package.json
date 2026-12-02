@@ -35,9 +35,9 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.5.2",
-    "@lvce-editor/api": "^9.43.1",
-    "fake-indexeddb": "^6.2.5",
+    "@lvce-editor/api": "^9.54.1",
+    "fake-indexeddb": "^6.2.8",
     "jest": "^30.5.2",
-    "ts-jest": "^29.4.14"
+    "ts-jest": "^29.4.15"
   }
 }

@@ -18,7 +18,8 @@ jobs:
           - windows-2022
           - ubuntu-24.04-arm
           - windows-11-arm
-    runs-on: ${{ matrix.os }}
+    # Preserve the protected check name while replacing the retired macOS 14 runner.
+    runs-on: ${{ matrix.os == 'macos-14' && 'macos-26' || matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
