@@ -294,7 +294,7 @@ test('imports a commonjs module marked as an es module without a default export'
   )
   const plugin = { rules: { local: true } }
   Object.defineProperty(plugin, '__esModule', { value: true })
-  const module = { exports: {} as any }
+  const module = { exports: {} as unknown }
   const evaluate = new Function(
     'module',
     'exports',
@@ -304,7 +304,9 @@ test('imports a commonjs module marked as an es module without a default export'
 
   evaluate(module, module.exports, () => plugin)
 
-  expect(module.exports.default).toEqual({ local: true })
+  expect((module.exports as Record<string, unknown>).default).toEqual({
+    local: true,
+  })
 })
 
 test('reuses cached module analysis across projects with path-specific import meta', async () => {

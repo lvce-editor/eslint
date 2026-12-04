@@ -1,6 +1,6 @@
 /* eslint-disable no-var */
 
-declare var modules: any
-declare var require: any
-declare var Buffer: any
-declare var process: any
+declare var modules: Record<string, unknown> | undefined
+declare var require: ((id: string) => unknown) | undefined
+declare var Buffer: unknown
+declare var process: unknown

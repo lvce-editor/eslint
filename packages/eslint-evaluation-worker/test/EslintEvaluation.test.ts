@@ -150,13 +150,17 @@ test('evaluates shared project modules once across multiple files', async () => 
       { loadEslintConfig, loadEslintModule },
     )
 
-    expect((globalThis as any).__eslintConfigEvaluations).toBe(1)
-    expect((globalThis as any).__eslintModuleEvaluations).toBe(1)
+    expect(
+      (globalThis as Record<string, unknown>).__eslintConfigEvaluations,
+    ).toBe(1)
+    expect(
+      (globalThis as Record<string, unknown>).__eslintModuleEvaluations,
+    ).toBe(1)
     expect(loadEslintConfig).toHaveBeenCalledTimes(2)
     expect(loadEslintModule).toHaveBeenCalledTimes(1)
   } finally {
-    delete (globalThis as any).__eslintConfigEvaluations
-    delete (globalThis as any).__eslintModuleEvaluations
+    delete (globalThis as Record<string, unknown>).__eslintConfigEvaluations
+    delete (globalThis as Record<string, unknown>).__eslintModuleEvaluations
   }
 })
 
@@ -189,9 +193,11 @@ test('drops project runtimes when the evaluation cache is cleared', async () => 
       dependencies,
     )
 
-    expect((globalThis as any).__eslintCacheClearEvaluations).toBe(2)
+    expect(
+      (globalThis as Record<string, unknown>).__eslintCacheClearEvaluations,
+    ).toBe(2)
   } finally {
-    delete (globalThis as any).__eslintCacheClearEvaluations
+    delete (globalThis as Record<string, unknown>).__eslintCacheClearEvaluations
   }
 })
 

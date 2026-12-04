@@ -287,7 +287,7 @@ test('applies loaded bulk suppressions', async () => {
 })
 
 test('prepares libraries from the effective per-file parser options before modern linting', async () => {
-  const received: any[] = []
+  const received: unknown[] = []
   const graph: EvaluatedModuleGraph = {
     ...createGraph(`module.exports = [
       { files: ['**/*.js'], languageOptions: { parserOptions: { project: './unused.json' } } },

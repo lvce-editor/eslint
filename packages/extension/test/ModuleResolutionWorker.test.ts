@@ -89,7 +89,7 @@ test('keeps the worker alive until concurrent sessions complete', async () => {
 
 test('requests uncached module resolution stats', async () => {
   const invoke = jest.fn<
-    (method: string, ...params: readonly unknown[]) => Promise<any>
+    (method: string, ...params: readonly unknown[]) => Promise<unknown>
   >(async () => ({
     graph: configGraph,
     stats: {

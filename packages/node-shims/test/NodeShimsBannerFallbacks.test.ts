@@ -1,9 +1,10 @@
 /* eslint-disable no-restricted-syntax, unicorn/no-global-object-property-assignment, unicorn/no-top-level-assignment-in-function */
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
+import { getNodeModule } from './NodeShimsTestModules.ts'
 
 const originalBuffer = Object.getOwnPropertyDescriptor(globalThis, 'Buffer')
 const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
-const originalModules = globalThis.modules
+const originalModules = Object.getOwnPropertyDescriptor(globalThis, 'modules')
 const originalProcess = Object.getOwnPropertyDescriptor(globalThis, 'process')
 const originalRequire = globalThis.require
 
@@ -102,9 +103,9 @@ beforeAll(async () => {
 
   await import('../src/NodeShimsBanner.ts')
 
-  bufferShim = globalThis.Buffer
-  processShim = globalThis.process
-  randomBytesWithoutCrypto = globalThis.modules['node:crypto'].randomBytes(4)
+  bufferShim = globalThis.Buffer as BufferShim
+  processShim = globalThis.process as ProcessShim
+  randomBytesWithoutCrypto = getNodeModule('node:crypto').randomBytes(4)
 
   restoreProperty('Buffer', originalBuffer)
   restoreProperty('crypto', originalCrypto)
@@ -118,7 +119,7 @@ afterAll(() => {
   if (originalModules === undefined) {
     Reflect.deleteProperty(globalThis, 'modules')
   } else {
-    globalThis.modules = originalModules
+    Object.defineProperty(globalThis, 'modules', originalModules)
   }
   if (originalRequire === undefined) {
     Reflect.deleteProperty(globalThis, 'require')

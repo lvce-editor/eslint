@@ -47,18 +47,11 @@ export const createNodePath = (): NodePath => {
       if (from === to) return ''
       const fromParts = from.split('/').filter(Boolean)
       const toParts = to.split('/').filter(Boolean)
-      let commonLength = 0
-      for (
-        let index = 0;
-        index < Math.min(fromParts.length, toParts.length);
-        index++
-      ) {
-        if (fromParts[index] === toParts[index]) {
-          commonLength++
-        } else {
-          break
-        }
-      }
+      const firstDifference = fromParts.findIndex(
+        (part, index) => part !== toParts[index],
+      )
+      const commonLength =
+        firstDifference === -1 ? fromParts.length : firstDifference
       const upLevels = fromParts.length - commonLength
       const downPath = toParts.slice(commonLength).join('/')
       return '../'.repeat(upLevels) + downPath

@@ -19,5 +19,5 @@ afterAll(() => {
 
 test('preserves an existing require function', () => {
   expect(globalThis.require).toBe(existingRequire)
-  expect(globalThis.require('value')).toBe('existing:value')
+  expect(globalThis.require!('value')).toBe('existing:value')
 })

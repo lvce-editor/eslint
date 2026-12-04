@@ -54,7 +54,7 @@ export const test: Test = async ({
   // Quick Pick executes extension commands without an editor-context argument.
   const trace = (await Command.executeExtensionCommand(
     'eslint.showPerformanceTrace',
-  )) as any
+  )) as PerformanceTrace
 
   if (trace.error) {
     throw new Error(`Unexpected trace error: ${JSON.stringify(trace.error)}`)

@@ -1,3 +1,6 @@
+import type { PluginObj } from '@babel/core'
+import type { ParserOptions } from '@babel/parser'
+import type { FunctionDeclaration, Node, Statement } from '@babel/types'
 import { packages, type transform, transformFromAst } from '@babel/standalone'
 import * as ComputeTextHash from '../ComputeTextHash/ComputeTextHash.ts'
 import * as FileSystem from '../FileSystem/FileSystem.ts'
@@ -450,19 +453,27 @@ type TypeScriptConfigPaths = {
   readonly referencePaths: readonly string[]
 }
 
-const getObjectProperty = (object: any, name: string): any => {
+const getObjectProperty = (
+  object: Node | null | undefined,
+  name: string,
+): Node | undefined => {
   if (object?.type !== 'ObjectExpression') {
     return undefined
   }
   return object.properties.find(
-    (property: any) =>
+    (
+      property,
+    ): property is Extract<
+      typeof property,
+      { readonly type: 'ObjectProperty' }
+    > =>
       property.type === 'ObjectProperty' &&
       ((property.key.type === 'Identifier' && property.key.name === name) ||
         (property.key.type === 'StringLiteral' && property.key.value === name)),
   )?.value
 }
 
-const getStringValues = (value: any): readonly string[] => {
+const getStringValues = (value: Node | null | undefined): readonly string[] => {
   if (value?.type === 'StringLiteral') {
     return [value.value]
   }
@@ -470,8 +481,8 @@ const getStringValues = (value: any): readonly string[] => {
     return []
   }
   return value.elements
-    .filter((element: any) => element?.type === 'StringLiteral')
-    .map((element: any) => element.value)
+    .filter((element) => element?.type === 'StringLiteral')
+    .map((element) => element.value)
 }
 
 const getTypeScriptConfigPaths = (source: string): TypeScriptConfigPaths => {
@@ -480,7 +491,7 @@ const getTypeScriptConfigPaths = (source: string): TypeScriptConfigPaths => {
     const references = getObjectProperty(config, 'references')
     const referencePaths =
       references?.type === 'ArrayExpression'
-        ? references.elements.flatMap((reference: any) =>
+        ? references.elements.flatMap((reference) =>
             getStringValues(getObjectProperty(reference, 'path')),
           )
         : []
@@ -555,7 +566,7 @@ const matchCompatibility = async (
   return undefined
 }
 
-const selectExport = (value: any): string | undefined => {
+const selectExport = (value: unknown): string | undefined => {
   if (typeof value === 'string') {
     return value
   }
@@ -565,12 +576,13 @@ const selectExport = (value: any): string | undefined => {
   if (!value || typeof value !== 'object') {
     return undefined
   }
+  const conditions = value as Readonly<Record<string, unknown>>
   return (
-    selectExport(value.worker) ||
-    selectExport(value.require) ||
-    selectExport(value.import) ||
-    selectExport(value.browser) ||
-    selectExport(value.default)
+    selectExport(conditions.worker) ||
+    selectExport(conditions.require) ||
+    selectExport(conditions.import) ||
+    selectExport(conditions.browser) ||
+    selectExport(conditions.default)
   )
 }
 
@@ -588,7 +600,6 @@ const resolveAsFile = async (
 
 const resolveAsFileOrDirectory = async (
   candidate: string,
-  packageSubpath = '.',
   root?: string,
 ): Promise<string | undefined> => {
   const file = await resolveAsFile(candidate, root)
@@ -602,20 +613,17 @@ const resolveAsFileOrDirectory = async (
   if (packageJson) {
     const exportMap =
       typeof packageJson.exports === 'object' ? packageJson.exports : undefined
-    const exportsValue =
-      packageSubpath === '.'
-        ? exportMap?.['.'] || packageJson.exports
-        : exportMap?.[packageSubpath]
+    const exportsValue = exportMap?.['.'] || packageJson.exports
     const browserEntry =
       typeof packageJson.browser === 'string' ? packageJson.browser : undefined
     const entry =
       selectExport(exportsValue) ||
-      (packageSubpath === '.' &&
-        (browserEntry || packageJson.main || packageJson.module))
+      browserEntry ||
+      packageJson.main ||
+      packageJson.module
     if (typeof entry === 'string') {
       const resolvedEntry = await resolveAsFileOrDirectory(
         join(candidate, entry),
-        '.',
         root,
       )
       if (resolvedEntry) {
@@ -685,7 +693,6 @@ const resolvePackage = async (
     if (exported) {
       const resolvedExport = await resolveAsFileOrDirectory(
         join(packageDirectory, exported),
-        '.',
         root,
       )
       if (resolvedExport) {
@@ -694,11 +701,10 @@ const resolvePackage = async (
     }
     return resolveAsFileOrDirectory(
       join(packageDirectory, subpath.slice(2)),
-      '.',
       root,
     )
   }
-  return resolveAsFileOrDirectory(packageDirectory, '.', root)
+  return resolveAsFileOrDirectory(packageDirectory, root)
 }
 
 const resolveBrowserReplacement = async (
@@ -720,7 +726,7 @@ const resolveBrowserReplacement = async (
   }
   const replacement = browser[specifier]
   return typeof replacement === 'string'
-    ? resolveAsFileOrDirectory(join(directories[index], replacement), '.', root)
+    ? resolveAsFileOrDirectory(join(directories[index], replacement), root)
     : undefined
 }
 
@@ -751,7 +757,7 @@ const resolveModule = async (
       effectiveRoot && isWithinDirectory(effectiveRoot, normalize(candidate))
         ? effectiveRoot
         : undefined
-    return resolveAsFileOrDirectory(candidate, '.', candidateRoot)
+    return resolveAsFileOrDirectory(candidate, candidateRoot)
   }
   return resolvePackage(parent, specifier, effectiveRoot)
 }
@@ -832,29 +838,31 @@ const nonInvokedFunctionTypes = [
   'ObjectMethod',
 ]
 
-const exportedFunctionTypes = [
-  ...functionExpressionTypes,
-  'FunctionDeclaration',
-]
+const isFunctionExpression = (node: Node | null | undefined) => {
+  return (
+    node?.type === 'ArrowFunctionExpression' ||
+    node?.type === 'FunctionExpression'
+  )
+}
 
-const getInvokedFunction = (value: any): any => {
+const getInvokedFunction = (value: Node) => {
   if (value.type !== 'CallExpression') {
     return undefined
   }
   const { callee } = value
-  if (functionExpressionTypes.includes(callee?.type)) {
+  if (isFunctionExpression(callee)) {
     return callee
   }
   if (
     callee?.type === 'MemberExpression' &&
-    functionExpressionTypes.includes(callee.object?.type)
+    isFunctionExpression(callee.object)
   ) {
     return callee.object
   }
   return undefined
 }
 
-const getCommonJsExportedValue = (statement: any): any => {
+const getCommonJsExportedValue = (statement: Statement): Node | undefined => {
   const expression =
     statement.type === 'ExpressionStatement' ? statement.expression : undefined
   if (
@@ -882,9 +890,9 @@ const getCommonJsExportedValue = (statement: any): any => {
     : undefined
 }
 
-const preserveCommonJsDefaultImport = (): any => ({
+const preserveCommonJsDefaultImport = (): PluginObj => ({
   visitor: {
-    FunctionDeclaration(path: any): void {
+    FunctionDeclaration(path): void {
       const { node } = path
       if (!/^_interopRequireDefault\d*$/.test(node.id?.name ?? '')) {
         return
@@ -915,12 +923,11 @@ const preserveCommonJsDefaultImport = (): any => ({
 
 /* eslint-disable sonarjs/cognitive-complexity */
 const getDependencies = (
-  ast: unknown,
+  ast: Node,
   includeTypeOnlyImports = false,
 ): DependencyAnalysis => {
-  const { program } = ast as any
-  const functions = new Map<string, any>()
-  const programBody = program?.body ?? []
+  const functions = new Map<string, FunctionDeclaration>()
+  const programBody = ast.type === 'File' ? ast.program.body : []
   for (const statement of programBody) {
     if (statement.type === 'FunctionDeclaration' && statement.id?.name) {
       functions.set(statement.id.name, statement)
@@ -939,19 +946,19 @@ const getDependencies = (
       previous === undefined ? optional : previous && optional,
     )
   }
-  const visit = (value: any, optional = false): void => {
+  const visit = (value: Node | null | undefined, optional = false): void => {
     if (!value || typeof value !== 'object' || seen.has(value)) {
       return
     }
     seen.add(value)
+    const call = value.type === 'CallExpression' ? value : undefined
+    const callee = call?.callee
     const invokedFunction =
       getInvokedFunction(value) ??
-      (value.type === 'CallExpression' && value.callee?.type === 'Identifier'
-        ? functions.get(value.callee.name)
-        : undefined)
+      (callee?.type === 'Identifier' ? functions.get(callee.name) : undefined)
     if (invokedFunction) {
       visit(invokedFunction.body, optional)
-      const arguments_ = value.arguments ?? []
+      const arguments_ = call?.arguments ?? []
       for (const argument of arguments_) {
         visit(argument, optional)
       }
@@ -973,18 +980,15 @@ const getDependencies = (
       visit(value.finalizer, optional)
       return
     }
-    const isRequire =
-      value.callee?.type === 'Identifier' && value.callee.name === 'require'
+    const isRequire = callee?.type === 'Identifier' && callee.name === 'require'
     const isRequireResolve =
-      value.callee?.type === 'MemberExpression' &&
-      value.callee.object?.type === 'Identifier' &&
-      value.callee.object.name === 'require' &&
-      value.callee.property?.type === 'Identifier' &&
-      value.callee.property.name === 'resolve'
+      callee?.type === 'MemberExpression' &&
+      callee.object?.type === 'Identifier' &&
+      callee.object.name === 'require' &&
+      callee.property?.type === 'Identifier' &&
+      callee.property.name === 'resolve'
     const directCallee =
-      value.callee?.type === 'SequenceExpression'
-        ? value.callee.expressions.at(-1)
-        : value.callee
+      callee?.type === 'SequenceExpression' ? callee.expressions.at(-1) : callee
     if (
       value.type === 'CallExpression' &&
       directCallee?.type === 'MemberExpression' &&
@@ -1021,10 +1025,10 @@ const getDependencies = (
         ['join', 'resolve'].includes(argument.callee.property.name)
       ) {
         const parts = argument.arguments
-          .filter((part: any) => part.type === 'StringLiteral')
-          .map((part: any) => part.value)
+          .filter((part) => part.type === 'StringLiteral')
+          .map((part) => part.value)
         const hasModuleDirectory = argument.arguments.some(
-          (part: any) =>
+          (part) =>
             (part.type === 'Identifier' && part.name === '__dirname') ||
             (part.type === 'MemberExpression' &&
               part.object?.type === 'MetaProperty' &&
@@ -1046,32 +1050,32 @@ const getDependencies = (
     ) {
       addDependency(value.arguments[0].value, optional)
     }
-    const importTypes = [
-      'ExportAllDeclaration',
-      'ExportNamedDeclaration',
-      'ImportDeclaration',
-    ]
-    const isTypeOnlyImport =
-      value.importKind === 'type' ||
-      value.importKind === 'typeof' ||
-      value.exportKind === 'type' ||
-      (value.type === 'ImportDeclaration' &&
-        value.specifiers?.length > 0 &&
-        value.specifiers.every(
-          (specifier: any) =>
-            specifier.importKind === 'type' ||
-            specifier.importKind === 'typeof',
-        ))
-    if (
-      importTypes.includes(value.type) &&
-      (!isTypeOnlyImport || includeTypeOnlyImports) &&
-      value.source?.type === 'StringLiteral'
-    ) {
-      addDependency(value.source.value, optional)
+    const isImport = value.type === 'ImportDeclaration'
+    const isExport =
+      value.type === 'ExportAllDeclaration' ||
+      value.type === 'ExportNamedDeclaration'
+    if ((isImport || isExport) && value.source?.type === 'StringLiteral') {
+      const isTypeOnlyImport = isImport
+        ? value.importKind === 'type' ||
+          value.importKind === 'typeof' ||
+          (value.specifiers.length > 0 &&
+            value.specifiers.every(
+              (specifier) =>
+                specifier.type === 'ImportSpecifier' &&
+                (specifier.importKind === 'type' ||
+                  specifier.importKind === 'typeof'),
+            ))
+        : value.exportKind === 'type'
+      if (!isTypeOnlyImport || includeTypeOnlyImports) {
+        addDependency(value.source.value, optional)
+      }
     }
     const visitorKeys = packages.types.VISITOR_KEYS[value.type] ?? []
     for (const key of visitorKeys) {
-      const child = value[key]
+      const child = (
+        value as Node &
+          Readonly<Record<string, Node | Node[] | null | undefined>>
+      )[key]
       if (Array.isArray(child)) {
         for (const item of child) {
           visit(item, optional)
@@ -1091,7 +1095,10 @@ const getDependencies = (
       exportedValue.type === 'Identifier'
         ? functions.get(exportedValue.name)
         : exportedValue
-    if (exportedFunctionTypes.includes(exportedFunction?.type)) {
+    if (
+      isFunctionExpression(exportedFunction) ||
+      exportedFunction?.type === 'FunctionDeclaration'
+    ) {
       visit(exportedFunction.body)
     }
   }
@@ -1117,10 +1124,14 @@ const getCommonJsSpecifiers = (source: string): readonly string[] => {
   return [...specifiers]
 }
 
-const transformDynamicModuleLoading = ({ types }: any) => ({
+const transformDynamicModuleLoading = ({
+  types,
+}: {
+  readonly types: typeof packages.types
+}): PluginObj => ({
   visitor: {
     AwaitExpression: {
-      exit(path: any): void {
+      exit(path): void {
         const { argument } = path.node
         if (
           argument?.type === 'ImportExpression' ||
@@ -1228,7 +1239,7 @@ const rewriteTypeScriptImportStar = (
     sourceType: 'unambiguous',
   })
   const replacements: Array<{ end: number; start: number; value: string }> = []
-  const visit = (node: any): void => {
+  const visit = (node: Node | null | undefined): void => {
     if (!node || typeof node !== 'object') {
       return
     }
@@ -1239,7 +1250,10 @@ const rewriteTypeScriptImportStar = (
       node.arguments?.length === 1
     ) {
       const requireCall = node.arguments[0]
-      const specifier = requireCall?.arguments?.[0]
+      const specifier =
+        requireCall?.type === 'CallExpression'
+          ? requireCall.arguments[0]
+          : undefined
       if (
         requireCall?.type === 'CallExpression' &&
         requireCall.callee?.type === 'Identifier' &&
@@ -1261,7 +1275,10 @@ const rewriteTypeScriptImportStar = (
     }
     const visitorKeys = packages.types.VISITOR_KEYS[node.type] ?? []
     for (const key of visitorKeys) {
-      const value = node[key]
+      const value = (
+        node as Node &
+          Readonly<Record<string, Node | Node[] | null | undefined>>
+      )[key]
       if (Array.isArray(value)) {
         for (const child of value) {
           visit(child)
@@ -1309,7 +1326,7 @@ const transpileUncached = (
     const trimmed = line.trimStart()
     return trimmed.startsWith('export ') || trimmed.startsWith('import ')
   })
-  if (scanCommonJs && !path.endsWith('.mjs') && !hasModuleSyntax) {
+  if (scanCommonJs && !hasModuleSyntax && !path.endsWith('.mjs')) {
     const transformedSource = rewriteTypeScriptImportStar(path, source)
     const lazyRuleMapIndex = source.indexOf('new LazyLoadingRuleMap')
     const dependencySource =
@@ -1333,8 +1350,9 @@ const transpileUncached = (
   }
   const isTypeScript = path.endsWith('.ts') || path.endsWith('.tsx')
   const isTsx = path.endsWith('.tsx')
-  const parserPlugins: any[] = isTypeScript
-    ? [['typescript', { isTSX: isTsx }]]
+  const typeScriptOptions = { dts: false, isTSX: isTsx }
+  const parserPlugins: NonNullable<ParserOptions['plugins']> = isTypeScript
+    ? [['typescript', typeScriptOptions]]
     : []
   const ast = packages.parser.parse(source, {
     plugins: parserPlugins,
@@ -1416,9 +1434,9 @@ const analyzeDocumentDependencies = async (
     const isTypeScript = ['.cts', '.mts', '.ts', '.tsx'].some((extension) =>
       path.endsWith(extension),
     )
-    const parserPlugins: any[] = [
-      ...(isTypeScript ? ['typescript'] : []),
-      ...(!isTypeScript || path.endsWith('.tsx') ? ['jsx'] : []),
+    const parserPlugins: NonNullable<ParserOptions['plugins']> = [
+      ...(isTypeScript ? ['typescript' as const] : []),
+      ...(!isTypeScript || path.endsWith('.tsx') ? ['jsx' as const] : []),
     ]
     const ast = packages.parser.parse(source, {
       plugins: parserPlugins,
@@ -1659,15 +1677,16 @@ const loadModule = async (
         }
       }),
     )
-    if (usesGlobSync || usesLazyLoadingRuleMap || usesReaddirSync) {
-      const directory = dirname(path)
-      if (scanCommonJs) {
-        await preloadVirtualFiles(directory, new Set(), lazyModules)
-      } else if (usesGlobSync) {
-        await visitDirectoryFiles(directory)
-      } else {
-        await visitDirectory(directory)
-      }
+    if (!usesGlobSync && !usesLazyLoadingRuleMap && !usesReaddirSync) {
+      return
+    }
+    const directory = dirname(path)
+    if (scanCommonJs) {
+      await preloadVirtualFiles(directory, new Set(), lazyModules)
+    } else if (usesGlobSync) {
+      await visitDirectoryFiles(directory)
+    } else {
+      await visitDirectory(directory)
     }
   }
 
@@ -1892,11 +1911,13 @@ const loadModule = async (
       await preloadCspellDirectory(packageDirectory, new Set(), true)
       const configSpecifier = `${packageName}/cspell-ext.json`
       const configPath = join(packageDirectory, 'cspell-ext.json')
-      if (await isFile(configPath, resolutionRoot)) {
-        resolutions[`${defaultConfigPath}\0${packageName}`] = configPath
-        resolutions[`${defaultConfigPath}\0${packageName}/cspell`] = configPath
-        resolutions[`${defaultConfigPath}\0${configSpecifier}`] = configPath
+      if (!(await isFile(configPath, resolutionRoot))) {
+        continue
       }
+
+      resolutions[`${defaultConfigPath}\0${packageName}`] = configPath
+      resolutions[`${defaultConfigPath}\0${packageName}/cspell`] = configPath
+      resolutions[`${defaultConfigPath}\0${configSpecifier}`] = configPath
     }
     await preloadCspellDirectory(
       workspaceDirectory,

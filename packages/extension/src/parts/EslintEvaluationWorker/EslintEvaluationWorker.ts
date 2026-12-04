@@ -47,7 +47,7 @@ export interface Rpc {
   readonly invoke: (
     method: string,
     ...params: readonly unknown[]
-  ) => Promise<any>
+  ) => Promise<unknown>
 }
 
 const commandMap = {
@@ -96,7 +96,7 @@ const invoke = async <T>(
   ...params: readonly unknown[]
 ): Promise<T> => {
   const rpc = await getRpc()
-  return rpc.invoke(method, ...params)
+  return (await rpc.invoke(method, ...params)) as T
 }
 
 export const clearCache = (): Promise<void> => {

@@ -172,21 +172,18 @@ const getGraphSourceNodes = (
     for (let index = 0; index < edgeCount; index++) {
       const currentEdge = edgeOffset + index * edgeFieldCount
       const name = snapshot.strings[snapshot.edges[currentEdge + edgeNameIndex]]
-      if (['files', 'modules', 'lazyModules'].includes(name)) {
-        const recordOffset = snapshot.edges[currentEdge + edgeToNodeIndex]
-        const recordEdgeStart = edgeStarts[recordOffset / nodeFieldCount]
-        const recordEdgeCount = snapshot.nodes[recordOffset + edgeCountIndex]
-        for (
-          let recordIndex = 0;
-          recordIndex < recordEdgeCount;
-          recordIndex++
-        ) {
-          graphSources.add(
-            snapshot.edges[
-              recordEdgeStart + recordIndex * edgeFieldCount + edgeToNodeIndex
-            ],
-          )
-        }
+      if (!['files', 'modules', 'lazyModules'].includes(name)) {
+        continue
+      }
+      const recordOffset = snapshot.edges[currentEdge + edgeToNodeIndex]
+      const recordEdgeStart = edgeStarts[recordOffset / nodeFieldCount]
+      const recordEdgeCount = snapshot.nodes[recordOffset + edgeCountIndex]
+      for (let recordIndex = 0; recordIndex < recordEdgeCount; recordIndex++) {
+        graphSources.add(
+          snapshot.edges[
+            recordEdgeStart + recordIndex * edgeFieldCount + edgeToNodeIndex
+          ],
+        )
       }
     }
     edgeOffset += edgeCount * edgeFieldCount
@@ -251,11 +248,7 @@ export const summarizeHeapSnapshot = (snapshot: HeapSnapshot): HeapSummary => {
     const shallowSize = snapshot.nodes[nodeOffset + shallowSizeIndex]
     totalHeap += shallowSize
     const type = nodeTypes[snapshot.nodes[nodeOffset + typeIndex]]
-    if (
-      type !== 'string' &&
-      type !== 'concatenated string' &&
-      type !== 'sliced string'
-    ) {
+    if (!['string', 'concatenated string', 'sliced string'].includes(type)) {
       continue
     }
     stringShallowSize += shallowSize
@@ -273,15 +266,16 @@ export const summarizeHeapSnapshot = (snapshot: HeapSnapshot): HeapSummary => {
     if (isTypeScriptCatalog(value)) {
       typeScriptCatalogs += shallowSize
     }
-    if (shallowSize >= 256 * 1024) {
-      const hash = createHash('sha256').update(value).digest('hex')
-      const candidate = duplicateCandidates.get(hash)
-      duplicateCandidates.set(hash, {
-        count: (candidate?.count ?? 0) + 1,
-        preview: value.slice(0, 120),
-        shallowSize: (candidate?.shallowSize ?? 0) + shallowSize,
-      })
+    if (shallowSize < 256 * 1024) {
+      continue
     }
+    const hash = createHash('sha256').update(value).digest('hex')
+    const candidate = duplicateCandidates.get(hash)
+    duplicateCandidates.set(hash, {
+      count: (candidate?.count ?? 0) + 1,
+      preview: value.slice(0, 120),
+      shallowSize: (candidate?.shallowSize ?? 0) + shallowSize,
+    })
   }
   return {
     duplicateLargeModuleScripts: duplicateCandidates

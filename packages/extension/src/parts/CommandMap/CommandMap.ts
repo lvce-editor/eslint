@@ -8,22 +8,17 @@ const log = (message: string): void => {
 
 export const getFn = (
   method: string,
-): ((...args: readonly unknown[]) => unknown) => {
+): ((...args: readonly never[]) => unknown) => {
   switch (method) {
     case 'FileSystem.readDirWithFileTypes':
-      // @ts-ignore
       return FileSystem.readDirWithFileTypes
     case 'FileSystem.readFile':
-      // @ts-ignore
       return FileSystem.readFile
     case 'FileSystem.readFileAsBase64':
-      // @ts-ignore
       return FileSystem.readFileAsBase64
     case 'FileSystem.stat':
-      // @ts-ignore
       return FileSystem.stat
     case 'OutputChannel.log':
-      // @ts-ignore
       return log
     default:
       throw new CommandNotFoundError(method)

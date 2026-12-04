@@ -37,9 +37,11 @@ export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
       text: 'debugger',
       uri,
     },
-  )) as any
+  )) as PerformanceTrace
   await Editor.shouldHaveText(JSON.stringify(trace, null, 2))
   if (
+    !trace.configResolution ||
+    !trace.configEvaluation ||
     trace.error?.stage !== 'configEvaluation' ||
     !trace.error?.details?.message?.includes('broken config') ||
     trace.configResolution.fileReadCount < 1 ||

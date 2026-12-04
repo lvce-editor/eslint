@@ -1,3 +1,5 @@
+import type assert from 'node:assert'
+import type * as NodeFs from 'node:fs'
 import { expect, test } from '@jest/globals'
 import type { ModuleGraph } from '../src/parts/ModuleGraph/ModuleGraph.ts'
 import * as LoadModuleGraph from '../src/parts/LoadModuleGraph/LoadModuleGraph.ts'
@@ -146,8 +148,8 @@ test('keeps namespace wrapper caches isolated between module runtimes', () => {
   ).exports
 
   expect(first).not.toBe(second)
-  expect(first.value).toBe(1)
-  expect(second.value).toBe(1)
+  expect(first).toMatchObject({ value: 1 })
+  expect(second).toMatchObject({ value: 1 })
 })
 
 test('reuses TypeScript exports across recognized helpers', () => {
@@ -193,10 +195,11 @@ test('runs deferred cspell-compatible work without worker threads', async () => 
     ),
   )
 
-  expect(loaded.exports('mistkae')).toEqual({ errors: [], issues: [] })
+  const lint = loaded.exports as (text: string) => unknown
+  expect(lint('mistkae')).toEqual({ errors: [], issues: [] })
   expect(loaded.compatibilityRuntime.hasPending()).toBe(true)
   await loaded.compatibilityRuntime.flush()
-  expect(loaded.exports('mistkae')).toEqual({
+  expect(lint('mistkae')).toEqual({
     errors: [],
     issues: ['mistkae'],
   })
@@ -249,7 +252,7 @@ test('loads a relative dependency', () => {
       },
     ),
   )
-  expect(value[0].rules.semi).toBe('error')
+  expect(value).toMatchObject([{ rules: { semi: 'error' } }])
 })
 
 test('loads a json dependency', () => {
@@ -264,7 +267,7 @@ test('loads a json dependency', () => {
       },
     ),
   )
-  expect(value[0].rules.eqeqeq).toBe('warn')
+  expect(value).toMatchObject([{ rules: { eqeqeq: 'warn' } }])
 })
 
 test('supports circular commonjs modules', () => {
@@ -526,8 +529,11 @@ test('supports packages that initialize a worker during module load', () => {
       '/workspace/eslint.config.js': `const { MessageChannel, Worker } = require('node:worker_threads'); const { port2 } = new MessageChannel(); const worker = new Worker('worker.js', { transferList: [port2] }); worker.unref(); module.exports = [{ worker }]`,
     }),
   )
-  expect(value[0].worker).toBeDefined()
-  expect(() => value[0].worker.postMessage({})).toThrow(
+  const [{ worker }] = value as readonly {
+    readonly worker: Pick<Worker, 'postMessage'>
+  }[]
+  expect(worker).toBeDefined()
+  expect(() => worker.postMessage({})).toThrow(
     'Worker threads are not available in the ESLint config sandbox',
   )
 })
@@ -773,7 +779,7 @@ test('retains failed module sources for a later retry', () => {
     expect(() => runtime.evaluate(retryGraph)).toThrow('temporary')
     expect(runtime.evaluate(retryGraph).exports).toBe('recovered')
   } finally {
-    delete (globalThis as any).__eslintRuntimeRetried
+    delete (globalThis as Record<string, unknown>).__eslintRuntimeRetried
   }
 })
 
@@ -878,13 +884,13 @@ test('discovers deferred dictionaries synchronously and reads fresh contents asy
       },
       files: { '/workspace/cspell.json': '{}' },
     })
-    const fs = loaded.exports
+    const fs = loaded.exports as typeof NodeFs
     expect(fs.existsSync('/workspace/dicts/words.txt')).toBe(true)
     expect(fs.statSync('/workspace/dicts/words.txt.gz').isFile()).toBe(true)
     expect(
       fs
         .readdirSync('/workspace/dicts', { withFileTypes: true })
-        .map((entry: any) => [entry.name, entry.isFile()]),
+        .map((entry) => [entry.name, entry.isFile()]),
     ).toEqual([
       ['words.txt', true],
       ['words.txt.gz', true],
@@ -921,7 +927,7 @@ const createAssert = () =>
     graph({
       '/workspace/eslint.config.js': `module.exports = require('node:assert')`,
     }),
-  ).exports
+  ).exports as typeof assert
 
 test('keeps callable assert shims isolated between runtimes', () => {
   const first = createAssert()

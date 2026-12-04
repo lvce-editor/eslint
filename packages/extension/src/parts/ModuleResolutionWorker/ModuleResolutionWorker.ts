@@ -41,7 +41,7 @@ interface Rpc {
   readonly invoke: (
     method: string,
     ...params: readonly unknown[]
-  ) => Promise<any>
+  ) => Promise<unknown>
 }
 
 const commandMap = {
@@ -84,7 +84,7 @@ const invoke = async <T>(
   ...params: readonly unknown[]
 ): Promise<T> => {
   const rpc = await getRpc()
-  return rpc.invoke(method, ...params)
+  return (await rpc.invoke(method, ...params)) as T
 }
 
 const dispose = async (): Promise<void> => {
@@ -235,9 +235,22 @@ export async function loadEslintModule(
   return graph
 }
 
+interface TypeScriptFileResult {
+  readonly content?: string
+  readonly entries?: readonly {
+    readonly isDirectory: boolean
+    readonly isFile: boolean
+    readonly name: string
+  }[]
+  readonly isDirectory?: boolean
+  readonly isFile?: boolean
+  readonly kind: string
+  readonly path: string
+}
+
 export const readTypeScriptFiles = async (
   requests: readonly { readonly kind: string; readonly path: string }[],
-): Promise<readonly any[]> => {
+): Promise<readonly TypeScriptFileResult[]> => {
   ModuleGraphDependencies.recordTypeScriptPaths(
     requests.map(({ path }) => path),
   )

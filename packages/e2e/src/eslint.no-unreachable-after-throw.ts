@@ -2,6 +2,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.no-unreachable-after-throw'
 
+// The standalone runner does not provide the installed ESLint extension and workspace package fixture.
 export const skip = 1
 
 const expectedDiagnostics = [
@@ -41,7 +42,11 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
   const diagnostics = (await Command.executeExtensionCommand('eslint.lint', {
     text,
     uri,
-  })) as any[]
+  })) as readonly {
+    readonly message: string
+    readonly severity: string
+    readonly source: string
+  }[]
   const actualDiagnostics = diagnostics.map(
     ({ message, severity, source }) => ({ message, severity, source }),
   )

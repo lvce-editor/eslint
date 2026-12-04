@@ -3,6 +3,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 export const name = 'eslint.validate-yaml'
 
 // TODO enable when e2e memfs config URIs can be loaded by the extension file API
+// The standalone runner does not provide the installed ESLint extension and workspace package fixture.
 export const skip = 1
 
 export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
