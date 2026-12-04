@@ -52,7 +52,7 @@ type ModernLintContext = {
   readonly prepareTypeScriptLibraries: EvaluatedModuleGraph['prepareTypeScriptLibraries']
   readonly compatibilityRuntime?: ModuleCompatibilityRuntime
   readonly baseDirectory: string
-  readonly config: any[]
+  readonly config: Linter.Config[]
   readonly engine: InstanceType<EslintConstructor>
   readonly type: 'modern'
 }
@@ -61,7 +61,7 @@ type LegacyLintContext = {
   readonly prepareTypeScriptLibraries: EvaluatedModuleGraph['prepareTypeScriptLibraries']
   readonly compatibilityRuntime?: ModuleCompatibilityRuntime
   readonly baseDirectory: string
-  readonly config: any[]
+  readonly config: Linter.Config[]
   readonly engine: InstanceType<LinterConstructor>
   readonly type: 'legacy'
 }
@@ -70,13 +70,6 @@ type LintContext = LegacyLintContext | ModernLintContext
 
 const graphContexts = new Map<string, WeakMap<EslintModule, LintContext>>()
 const defaultContexts = new Map<string, WeakMap<EslintModule, LintContext>>()
-
-type GlobalWithProcess = typeof globalThis & {
-  readonly process?: {
-    readonly platform?: string
-    readonly cwd?: () => string
-  }
-}
 
 export const clearCache = (): void => {
   graphContexts.clear()
@@ -130,6 +123,12 @@ const getMajorVersion = (Eslint: EslintConstructor): number => {
 }
 
 const toNativeAbsolutePath = (filePath: string): string => {
+  type GlobalWithProcess = typeof globalThis & {
+    readonly process?: {
+      readonly platform?: string
+      readonly cwd?: () => string
+    }
+  }
   const { process } = globalThis as GlobalWithProcess
   if (process?.platform !== 'win32' || !filePath.startsWith('/')) {
     return filePath
@@ -145,7 +144,7 @@ const toNativeAbsolutePath = (filePath: string): string => {
 const createModernEngine = (
   Eslint: EslintConstructor,
   baseDirectory: string,
-  config: any[],
+  config: Linter.Config[],
 ): InstanceType<EslintConstructor> => {
   const options = {
     applySuppressions: false,
@@ -170,13 +169,15 @@ const createModernEngine = (
 }
 
 const createContextFromLoadedConfig = (
-  loadedConfig: any,
+  loadedConfig: unknown,
   baseDirectory: string,
   eslint: EslintModule,
   compatibilityRuntime?: ModuleCompatibilityRuntime,
   prepareTypeScriptLibraries?: EvaluatedModuleGraph['prepareTypeScriptLibraries'],
 ): LintContext => {
-  const config = Array.isArray(loadedConfig) ? loadedConfig : [loadedConfig]
+  const config = (
+    Array.isArray(loadedConfig) ? loadedConfig : [loadedConfig]
+  ) as Linter.Config[]
   if (
     typeof eslint.ESLint === 'function' &&
     getMajorVersion(eslint.ESLint) >= 9
@@ -262,7 +263,7 @@ const lintWithContext = async (
         text,
         filePath,
         context.baseDirectory,
-        config?.languageOptions?.parserOptions,
+        config?.languageOptions?.parserOptions ?? {},
       )
     }
     const results = await context.engine.lintText(text, {
@@ -277,14 +278,16 @@ const lintWithContext = async (
         text,
         filePath,
         context.baseDirectory,
-        config?.languageOptions?.parserOptions,
+        config?.languageOptions?.parserOptions ?? {},
       )
     }
   }
   return context.engine.verify(text, context.config, { filename: filePath })
 }
 
-const filterCspellRules = (config: readonly any[]): any[] => {
+const filterCspellRules = (
+  config: readonly Linter.Config[],
+): Linter.Config[] => {
   return config.map((entry) => {
     if (!entry || typeof entry !== 'object' || !entry.rules) {
       return entry
@@ -366,9 +369,9 @@ const getLintPaths = (
 } => {
   const linterFilePath = Path.toFileSystemPath(filePath)
   const nativeLinterFilePath = toNativeAbsolutePath(linterFilePath)
-  const baseDirectory = graph
-    ? Path.dirname(Path.toFileSystemPath(graph.entry))
-    : Path.dirname(linterFilePath)
+  const baseDirectory = Path.dirname(
+    graph ? Path.toFileSystemPath(graph.entry) : linterFilePath,
+  )
   return {
     linterFilePath,
     nativeBaseDirectory: toNativeAbsolutePath(baseDirectory),

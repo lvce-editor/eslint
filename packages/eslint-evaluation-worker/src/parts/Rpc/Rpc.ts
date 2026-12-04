@@ -2,7 +2,7 @@ interface Rpc {
   readonly invoke: (
     method: string,
     ...params: readonly unknown[]
-  ) => Promise<any>
+  ) => Promise<unknown>
 }
 
 const getRpc = (): Rpc => {
@@ -13,5 +13,5 @@ export const invoke = async <T>(
   method: string,
   ...params: readonly unknown[]
 ): Promise<T> => {
-  return getRpc().invoke(method, ...params)
+  return getRpc().invoke(method, ...params) as Promise<T>
 }

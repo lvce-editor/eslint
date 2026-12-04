@@ -1,7 +1,8 @@
-import type { ReadFiles } from '../PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
+import type {
+  FileResult,
+  ReadFiles,
+} from '../PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
 import * as PrepareTypeScriptLibraries from '../PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
-
-type Request = Parameters<ReadFiles>[0][number]
 
 class TypeScriptProgramFilesPending extends Error {
   override readonly name = 'TypeScriptProgramFilesPending'
@@ -9,8 +10,9 @@ class TypeScriptProgramFilesPending extends Error {
 
 export const create = (
   addFile: (path: string, content: string) => void,
-  addMetadata: (result: any) => void,
+  addMetadata: (result: FileResult) => void,
 ) => {
+  type Request = Parameters<ReadFiles>[0][number]
   const checked = new Set<string>()
   const requests = new Map<string, Request>()
   const staged = new Map<string, string>()
@@ -26,10 +28,12 @@ export const create = (
     const key = `${kind}\0${path}`
     if (!checked.has(key)) requests.set(key, { kind, path })
   }
-  const wrap = (compiler: any): any => {
+  const wrap = (compiler: {
+    readonly createProgram?: (...args: readonly unknown[]) => unknown
+  }): object => {
     if (typeof compiler.createProgram !== 'function') return compiler
     const original = compiler.createProgram
-    const createProgram = (...args: any[]): any => {
+    const createProgram = (...args: readonly unknown[]): unknown => {
       if (!evaluating || used) return original(...args)
       used = new Set()
       let program
@@ -46,9 +50,13 @@ export const create = (
       }
       return program
     }
-    const descriptors = Object.getOwnPropertyDescriptors(compiler)
-    descriptors.createProgram = { enumerable: true, get: () => createProgram }
-    return Object.defineProperties({}, descriptors)
+    return Object.defineProperties(
+      {},
+      {
+        ...Object.getOwnPropertyDescriptors(compiler),
+        createProgram: { enumerable: true, get: () => createProgram },
+      },
+    )
   }
   const hydrate = async (): Promise<void> => {
     const results = await PrepareTypeScriptLibraries.readFiles(

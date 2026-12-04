@@ -1,6 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 
-export const name = 'eslint.plugin-cspell'
+export const name = 'eslint.plugin-cspell-disabled'
 
 export const test: Test = async ({ Command, FileSystem, Main }) => {
   const workspaceUri = `file://${new URL(

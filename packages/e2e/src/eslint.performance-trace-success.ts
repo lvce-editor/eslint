@@ -37,7 +37,7 @@ export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
       text: 'debugger',
       uri,
     },
-  )) as any
+  )) as PerformanceTrace
   await Editor.shouldHaveText(JSON.stringify(trace, null, 2))
   if (trace.error) {
     throw new Error(`Unexpected trace error: ${JSON.stringify(trace.error)}`)
@@ -45,8 +45,14 @@ export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
   const fileUri = new URL(uri, 'file://').href
   const configUri = new URL(`${tmpDir}/eslint.config.js`, 'file://').href
   if (
+    !trace.configDiscovery ||
+    !trace.configResolution ||
+    !trace.eslintResolution ||
+    !trace.configEvaluation ||
+    !trace.eslintEvaluation ||
+    !trace.lint ||
     trace.schemaVersion !== 1 ||
-    trace.fresh !== true ||
+    !trace.fresh ||
     trace.file.uri !== fileUri ||
     trace.configPath !== configUri ||
     trace.configDiscovery.configPath !== configUri ||

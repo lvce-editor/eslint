@@ -4,7 +4,12 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import * as ts from 'typescript'
-import { prepareTypeScriptLibraries } from '../src/parts/PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
+import {
+  prepareTypeScriptLibraries,
+  type FileResult,
+  type ParserOptions,
+  type TypeScriptCompiler,
+} from '../src/parts/PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
 
 const libraryDirectory = dirname(
   createRequire(import.meta.url).resolve('typescript'),
@@ -13,7 +18,7 @@ const compilerPath = '/workspace/node_modules/typescript/lib/typescript.js'
 const libraryPrefix = '/workspace/node_modules/typescript/lib/'
 
 const prepare = async (
-  options: any,
+  options: ParserOptions,
   configs: Record<string, string> = {},
   text = 'const value = 1',
 ) => {
@@ -29,14 +34,14 @@ const prepare = async (
       )
   }
   const files: Record<string, string> = { '/workspace/file.ts': text }
-  const directories = new Map<string, readonly any[]>()
-  const requests: any[] = []
+  const directories = new Map<string, NonNullable<FileResult['entries']>>()
+  const requests: unknown[] = []
   const exists = (path: string) =>
     Object.keys(available).some((file) =>
       file.startsWith(`${path.replace(/\/$/, '')}/`),
     )
   await prepareTypeScriptLibraries(
-    ts,
+    ts as unknown as TypeScriptCompiler,
     {
       addDirectory: (path, entries) => {
         directories.set(path, entries)
@@ -69,7 +74,10 @@ const prepare = async (
       return batch.map(({ kind, path }) => {
         const isFile = Object.hasOwn(available, path)
         const isDirectory = exists(path)
-        const entries = new Map<string, any>()
+        const entries = new Map<
+          string,
+          NonNullable<FileResult['entries']>[number]
+        >()
         if (kind === 'directory')
           for (const file of Object.keys(available)) {
             const prefix = `${path.replace(/\/$/, '')}/`
@@ -102,7 +110,7 @@ const prepare = async (
   }
 }
 
-const config = (compilerOptions: any) => ({
+const config = (compilerOptions: unknown) => ({
   '/workspace/tsconfig.json': JSON.stringify({
     compilerOptions,
     files: ['file.ts'],

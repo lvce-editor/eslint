@@ -2,6 +2,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.config-plugin'
 
+// The standalone runner does not provide the installed ESLint extension and workspace package fixture.
 export const skip = 1
 
 export const test: Test = async ({ Command, FileSystem, Main }) => {
@@ -47,7 +48,11 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
   const diagnostics = (await Command.executeExtensionCommand('eslint.lint', {
     text,
     uri,
-  })) as any[]
+  })) as readonly {
+    readonly message: string
+    readonly severity: string
+    readonly source: string
+  }[]
   if (diagnostics.length !== 1 || diagnostics[0].source !== 'demo/no-foo') {
     throw new Error(`Unexpected diagnostics: ${JSON.stringify(diagnostics)}`)
   }

@@ -336,10 +336,7 @@ export const restore = async (
 ): Promise<RestoredModuleGraph | undefined> => {
   try {
     const cached = await getCachedGraph(cacheKey)
-    if (!cached) {
-      return undefined
-    }
-    if (!(await hasCurrentHashes(cached))) {
+    if (!cached || !(await hasCurrentHashes(cached))) {
       return undefined
     }
     const compiled = await getCompiledGraph(cacheKey)

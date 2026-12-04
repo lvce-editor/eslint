@@ -22,7 +22,7 @@ globalThis.modules['node:util'] = createNodeUtil()
 if (globalThis.require === undefined) {
   globalThis.require = (id: string): unknown => {
     if (id.startsWith('node:')) {
-      const module = globalThis.modules[id]
+      const module = globalThis.modules?.[id]
       if (module) {
         return module
       }

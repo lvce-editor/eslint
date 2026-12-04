@@ -1,8 +1,10 @@
+import type ts from 'typescript'
 /// <reference types="node" />
 import { expect, test } from '@jest/globals'
 import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import type { ReadFiles } from '../src/parts/PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
 import * as LoadModuleGraph from '../src/parts/LoadModuleGraph/LoadModuleGraph.ts'
 
 // cspell:ignore esfive
@@ -82,7 +84,7 @@ test.each([
     }
     const requests: string[] = []
     const rpc = {
-      invoke: async (method: string, batch: readonly any[]) => {
+      invoke: async (method: string, batch: Parameters<ReadFiles>[0]) => {
         expect(method).toBe('ModuleResolution.readTypeScriptFiles')
         return batch.map(({ kind, path }) => {
           expect(new URL(path).protocol).toBe('memfs:')
@@ -92,7 +94,7 @@ test.each([
           const children = Object.keys(available).filter((file) =>
             file.startsWith(directoryPrefix),
           )
-          const entries = new Map<string, any>()
+          const entries = new Map<string, unknown>()
           for (const file of children) {
             const relative = file.slice(directoryPrefix.length)
             const name = relative.split('/', 1)[0]
@@ -130,9 +132,10 @@ test.each([
       resolutions: { [`${entry}\0typescript`]: compiler },
     })
     if (provided) {
-      const program = graph.exports
-      const node = program.getSourceFile(`${virtualRoot}/src/file.ts`)
-        .statements[0].declarationList.declarations[0].initializer
+      const program = graph.exports as ts.Program
+      const sourceFile = program.getSourceFile(`${virtualRoot}/src/file.ts`)!
+      const statement = sourceFile.statements[0] as ts.VariableStatement
+      const node = statement.declarationList.declarations[0].initializer!
       expect(
         program
           .getTypeChecker()

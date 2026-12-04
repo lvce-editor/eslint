@@ -3,8 +3,7 @@
 // It must be loaded before any code that uses require("node:*")
 
 if (globalThis.require === undefined) {
-  // @ts-ignore
-  globalThis.require = ((id: string) => {
+  globalThis.require = (id: string): unknown => {
     if (id.startsWith('node:')) {
       const module = globalThis.modules?.[id]
       if (module) {
@@ -12,6 +11,5 @@ if (globalThis.require === undefined) {
       }
     }
     throw new Error(`Cannot find module '${id}'`)
-    // @ts-ignore
-  }) as NodeRequire
+  }
 }

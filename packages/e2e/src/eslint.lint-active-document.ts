@@ -1,5 +1,6 @@
 import type { Test } from '@lvce-editor/test-with-playwright'
 
+// The standalone runner does not provide the installed ESLint extension and workspace package fixture.
 export const skip = 1
 
 export const name = 'eslint.lint-active-document'

@@ -233,20 +233,22 @@ export const getCodeActionsFromLintResults = (
         },
       )
     }
-    if (ruleId && commentConfig) {
-      addAction(
-        actions,
-        names,
-        `Disable for this line: ${ruleId}`,
-        getDisableLineEdit(text, result.line, ruleId, commentConfig),
-      )
-      addAction(
-        actions,
-        names,
-        `Disable for the entire file: ${ruleId}`,
-        getDisableFileEdit(text, ruleId, commentConfig),
-      )
+    if (!(ruleId && commentConfig)) {
+      continue
     }
+
+    addAction(
+      actions,
+      names,
+      `Disable for this line: ${ruleId}`,
+      getDisableLineEdit(text, result.line, ruleId, commentConfig),
+    )
+    addAction(
+      actions,
+      names,
+      `Disable for the entire file: ${ruleId}`,
+      getDisableFileEdit(text, ruleId, commentConfig),
+    )
   }
   return actions
 }

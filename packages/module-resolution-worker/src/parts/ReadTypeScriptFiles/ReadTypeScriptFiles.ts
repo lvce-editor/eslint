@@ -5,10 +5,18 @@ export interface FileRequest {
   readonly path: string
 }
 
+export interface FileResult extends FileRequest {
+  readonly content?: string
+  readonly entries?: readonly FileSystem.DirectoryEntry[]
+  readonly isDirectory?: boolean
+  readonly isFile?: boolean
+  readonly missing?: boolean
+}
+
 // Deliberately do not cache contents here: the evaluator owns the selected files.
 export const readTypeScriptFiles = async (
   requests: readonly FileRequest[],
-): Promise<readonly any[]> => {
+): Promise<readonly FileResult[]> => {
   if (requests.length > 10_000) {
     throw new Error('Too many TypeScript filesystem requests')
   }

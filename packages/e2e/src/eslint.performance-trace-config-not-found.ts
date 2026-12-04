@@ -15,9 +15,10 @@ export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
       text: 'debugger',
       uri,
     },
-  )) as any
+  )) as PerformanceTrace
   await Editor.shouldHaveText(JSON.stringify(trace, null, 2))
   if (
+    !trace.configDiscovery ||
     trace.error?.stage !== 'configDiscovery' ||
     trace.error?.details?.code !== 'ESLINT_CONFIG_NOT_FOUND' ||
     trace.configPath !== null ||

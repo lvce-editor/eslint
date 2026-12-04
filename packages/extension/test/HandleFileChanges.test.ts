@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals'
 import * as HandleFileChanges from '../src/parts/HandleFileChanges/HandleFileChanges.ts'
 
 test('refreshes all diagnostics after an eslint config change', async () => {
-  const invalidateForFileChanges = jest.fn<(changes: any) => boolean>(
+  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(
     () => true,
   )
   const updateAllDiagnostics = jest.fn<() => Promise<void>>()
@@ -25,7 +25,7 @@ test('refreshes all diagnostics after an eslint config change', async () => {
 })
 
 test('does not refresh diagnostics for an unrelated file change', async () => {
-  const invalidateForFileChanges = jest.fn<(changes: any) => boolean>(
+  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(
     () => false,
   )
   const updateAllDiagnostics = jest.fn<() => Promise<void>>()
@@ -48,10 +48,10 @@ test('does not refresh diagnostics for an unrelated file change', async () => {
 })
 
 test('refreshes diagnostics for a cached discovery change without clearing the evaluation engine', async () => {
-  const invalidateForFileChanges = jest.fn<(changes: any) => boolean>(
+  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(
     () => false,
   )
-  const invalidateDiscoveryCaches = jest.fn<(changes: any) => boolean>(
+  const invalidateDiscoveryCaches = jest.fn<(changes: unknown) => boolean>(
     () => true,
   )
   const updateAllDiagnostics = jest.fn(async () => undefined)

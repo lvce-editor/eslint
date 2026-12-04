@@ -31,7 +31,11 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
   const diagnostics = (await Command.executeExtensionCommand('eslint.lint', {
     text,
     uri,
-  })) as any[]
+  })) as readonly {
+    readonly message: string
+    readonly severity: string
+    readonly source: string
+  }[]
   if (diagnostics.length !== 1 || diagnostics[0].source !== 'no-debugger') {
     throw new Error(`Unexpected diagnostics: ${JSON.stringify(diagnostics)}`)
   }

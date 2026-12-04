@@ -8,7 +8,7 @@ import * as Rpc from '../Rpc/Rpc.ts'
 import * as TypeScriptProgramFiles from '../TypeScriptProgramFiles/TypeScriptProgramFiles.ts'
 
 type CommonJsModule = {
-  exports: any
+  exports: unknown
 }
 
 type VirtualFile = NonNullable<ModuleGraph['files']>[string]
@@ -36,14 +36,14 @@ interface RuntimeState {
 interface ImportStarWrapper {
   readonly descriptors: readonly (PropertyDescriptor | undefined)[]
   readonly keys: readonly string[]
-  readonly namespace: object
+  readonly namespace: unknown
 }
 
 type ImportStarWrapperCache = (
-  importStar: (module: any) => any,
+  importStar: (module: unknown) => unknown,
   helperKey: string,
-  module: any,
-) => any
+  module: unknown,
+) => unknown
 
 const haveSameImportStarShape = (
   previous: ImportStarWrapper,
@@ -86,10 +86,14 @@ const haveSameImportStarShape = (
 
 const createImportStarWrapperCache =
   (cache: WeakMap<object, Map<string, ImportStarWrapper>>) =>
-  (importStar: (module: any) => any, helperKey: string, module: any): any => {
+  (
+    importStar: (module: unknown) => unknown,
+    helperKey: string,
+    module: unknown,
+  ): unknown => {
     if (
-      (typeof module !== 'object' && typeof module !== 'function') ||
-      module === null
+      module === null ||
+      (typeof module !== 'object' && typeof module !== 'function')
     ) {
       return importStar(module)
     }
@@ -127,13 +131,13 @@ const createImportStarWrapperCache =
 export interface EvaluatedModuleGraph {
   readonly compatibilityRuntime: ModuleCompatibilityRuntime
   readonly entry: string
-  readonly exports: any
+  readonly exports: unknown
   readonly id: string
   readonly prepareTypeScriptLibraries?: (
     text: string,
     filePath: string,
     baseDirectory: string,
-    parserOptions: any,
+    parserOptions: PrepareTypeScriptLibraries.ParserOptions,
   ) => Promise<void>
 }
 
@@ -147,12 +151,6 @@ export class ModuleRuntimeConflictError extends Error {
     super(message)
     this.name = 'ModuleRuntimeConflictError'
   }
-}
-
-type CommonJsRequire = {
-  (specifier: string): any
-  extensions: Readonly<Record<string, unknown>>
-  resolve(specifier: string): string
 }
 
 interface DeferredRequest {
@@ -169,7 +167,7 @@ export interface ModuleCompatibilityRuntime {
 const createDeferredSyncRuntime = (
   loadWorker: (path: string) => void,
 ): ModuleCompatibilityRuntime & { readonly adapter: object } => {
-  const callbacks = new Map<string, (...args: any[]) => Promise<unknown>>()
+  const callbacks = new Map<string, (...args: unknown[]) => Promise<unknown>>()
   const pending = new Map<string, DeferredRequest>()
   const results = new Map<string, unknown>()
   let activeWorkerPath = ''
@@ -194,7 +192,7 @@ const createDeferredSyncRuntime = (
         pending.set(key, { arguments: args, key, workerPath })
         return { errors: [], issues: [] }
       },
-    runAsWorker: (callback: (...args: any[]) => Promise<unknown>): void => {
+    runAsWorker: (callback: (...args: unknown[]) => Promise<unknown>): void => {
       if (!activeWorkerPath) {
         throw new Error('CSpell worker adapter was loaded outside a flush')
       }
@@ -231,14 +229,16 @@ const createDeferredSyncRuntime = (
   }
 }
 
-const clearImmediate = (handle: ReturnType<typeof setTimeout>): void => {
+const clearImmediate = (
+  handle: ReturnType<typeof setTimeout> | number,
+): void => {
   clearTimeout(handle)
 }
 
-const setImmediate = (
-  callback: (...args: any[]) => void,
-  ...args: any[]
-): ReturnType<typeof setTimeout> => setTimeout(callback, 0, ...args)
+const setImmediate = <Args extends readonly unknown[]>(
+  callback: (...args: Args) => void,
+  ...args: Args
+): ReturnType<typeof setTimeout> | number => setTimeout(callback, 0, ...args)
 
 const resolutionKey = (parent: string, specifier: string): string =>
   `${parent}\0${specifier}`
@@ -273,7 +273,7 @@ const normalizePathModulePath = (path: string): string => {
   if (!normalized) {
     normalized = absolute ? '/' : '.'
   }
-  return path.endsWith('/') && normalized !== '/'
+  return normalized !== '/' && path.endsWith('/')
     ? `${normalized}/`
     : normalized
 }
@@ -382,8 +382,8 @@ const toCallbackError = (error: unknown): Error => {
   return new Error(typeof error === 'string' ? error : 'Callback failed')
 }
 
-const promisify = (fn: (...args: any[]) => any) => {
-  return (...args: any[]): Promise<unknown> =>
+const promisify = (fn: (...args: unknown[]) => unknown) => {
+  return (...args: unknown[]): Promise<unknown> =>
     new Promise((resolve, reject) => {
       const callback = (error: unknown, value: unknown): void => {
         if (error) {
@@ -559,7 +559,7 @@ const encodeVirtualFile = (
 const createBuiltins = (
   state: RuntimeState,
   entry: string,
-): Readonly<Record<string, any>> => {
+): Readonly<Record<string, unknown>> => {
   const path = createPathModule(Path.dirname(Path.toFileSystemPath(entry)))
   const toVirtualPath = (filePath: string): string => {
     if (Path.isUri(entry) && filePath.startsWith('/')) {
@@ -706,7 +706,11 @@ const createBuiltins = (
       return this.store
     }
 
-    run<R>(store: T, callback: (...args: any[]) => R, ...args: any[]): R {
+    run<Args extends readonly unknown[], R>(
+      store: T,
+      callback: (...args: Args) => R,
+      ...args: Args
+    ): R {
       const previous = this.store
       this.store = store
       try {
@@ -755,10 +759,10 @@ const createBuiltins = (
   class EventEmitter {
     readonly listeners = new Map<
       string | symbol,
-      Array<(...args: any[]) => void>
+      Array<(...args: unknown[]) => void>
     >()
 
-    emit(event: string | symbol, ...args: any[]): boolean {
+    emit(event: string | symbol, ...args: unknown[]): boolean {
       const listeners = this.listeners.get(event) ?? []
       for (const listener of listeners) {
         listener(...args)
@@ -766,11 +770,11 @@ const createBuiltins = (
       return listeners.length > 0
     }
 
-    off(event: string | symbol, listener: (...args: any[]) => void): this {
+    off(event: string | symbol, listener: (...args: unknown[]) => void): this {
       return this.removeListener(event, listener)
     }
 
-    on(event: string | symbol, listener: (...args: any[]) => void): this {
+    on(event: string | symbol, listener: (...args: unknown[]) => void): this {
       const listeners = this.listeners.get(event) ?? []
       listeners.push(listener)
       this.listeners.set(event, listeners)
@@ -779,7 +783,7 @@ const createBuiltins = (
 
     removeListener(
       event: string | symbol,
-      listener: (...args: any[]) => void,
+      listener: (...args: unknown[]) => void,
     ): this {
       const listeners = this.listeners.get(event) ?? []
       const index = listeners.indexOf(listener)
@@ -928,7 +932,7 @@ const createBuiltins = (
   }
 }
 
-const getDefaultExport = (value: any): any => {
+const getDefaultExport = (value: unknown): unknown => {
   if (
     value &&
     typeof value === 'object' &&
@@ -955,10 +959,12 @@ const getTypeScriptDependencyFingerprint = (
   state: RuntimeState,
   text: string,
 ): string => {
-  const dependencies: any[] = []
+  const dependencies: unknown[] = []
   for (const [path, module] of state.evaluatedModules) {
     if (!path.endsWith('/typescript/lib/typescript.js')) continue
-    const info = module.exports.preProcessFile(text, true, true)
+    const compiler =
+      module.exports as PrepareTypeScriptLibraries.TypeScriptCompiler
+    const info = compiler.preProcessFile(text, true, true)
     const directives = [
       info.importedFiles,
       info.libReferenceDirectives,
@@ -967,6 +973,7 @@ const getTypeScriptDependencyFingerprint = (
     ]
     dependencies.push([
       path,
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- Older project TypeScript versions report the no-default-lib directive here.
       info.isLibFile,
       ...directives.map(
         (references: readonly { readonly fileName: string }[]) =>
@@ -1101,7 +1108,7 @@ const readVirtualTypeScriptFiles = async (
 }
 
 const createState = (): RuntimeState => {
-  const state: RuntimeState = {
+  const state = {
     deferredFiles: {},
     evaluatedGraphIds: new Map(),
     evaluatedModules: new Map(),
@@ -1114,12 +1121,11 @@ const createState = (): RuntimeState => {
     lazyModules: {},
     modules: {},
     preparedLibraries: new Map(),
-    programFiles: undefined as any,
 
     resolutions: {},
     virtualDirectories: new Set(),
     virtualDirectoryEntries: new Map(),
-  }
+  } as RuntimeState
   Object.defineProperty(state, 'programFiles', {
     value: TypeScriptProgramFiles.create(
       (path, source) => mergeFiles(state, { [path]: source }),
@@ -1189,7 +1195,7 @@ const evaluateGraph = (
   const runtimeState: {
     runtime?: ReturnType<typeof createDeferredSyncRuntime>
   } = {}
-  const load = (id: string): any => {
+  const load = (id: string): unknown => {
     if (id === 'compat:cspell-deferred-sync') {
       return runtimeState.runtime!.adapter
     }
@@ -1214,12 +1220,17 @@ const evaluateGraph = (
     const module: CommonJsModule = { exports: {} }
     state.evaluatedModules.set(id, module)
     try {
+      type CommonJsRequire = {
+        (specifier: string): unknown
+        extensions: Readonly<Record<string, unknown>>
+        resolve(specifier: string): string
+      }
       if (id.endsWith('.json')) {
         module.exports = JSON.parse(source)
         delete sourceContainer[id]
         return module.exports
       }
-      const require = ((specifier: string): any => {
+      const require = ((specifier: string): unknown => {
         if (specifier === 'module' || specifier === 'node:module') {
           const builtinModules = Object.keys(builtins).map((id) => id.slice(5))
           return {
@@ -1304,7 +1315,9 @@ const evaluateGraph = (
       )
       evaluate(module, module.exports, require, id, Path.dirname(id))
       if (id.endsWith('/typescript/lib/typescript.js'))
-        module.exports = state.programFiles.wrap(module.exports)
+        module.exports = state.programFiles.wrap(
+          module.exports as Parameters<typeof state.programFiles.wrap>[0],
+        )
       delete sourceContainer[id]
       return module.exports
     } catch (error) {
@@ -1336,7 +1349,7 @@ const evaluateGraph = (
     text: string,
     filePath: string,
     baseDirectory: string,
-    parserOptions: any,
+    parserOptions: PrepareTypeScriptLibraries.ParserOptions,
   ): Promise<void> => {
     if (!parserOptions?.project && !parserOptions?.projectService) return
     for (const path of state.executableFingerprints.keys()) {
@@ -1356,7 +1369,22 @@ const evaluateGraph = (
     const prepare = async (): Promise<void> => {
       for (const [compilerPath, module] of state.evaluatedModules) {
         if (!compilerPath.endsWith('/typescript/lib/typescript.js')) continue
-        const fs = builtins['node:fs'] ?? builtins.fs
+        const fs = (builtins['node:fs'] ?? builtins.fs) as {
+          readonly readFileSync: (path: string, encoding: string) => string
+          readonly existsSync: (path: string) => boolean
+          readonly statSync: (path: string) => {
+            readonly isDirectory: () => boolean
+            readonly isFile: () => boolean
+          }
+          readonly readdirSync: (
+            path: string,
+            options: { readonly withFileTypes: true },
+          ) => readonly {
+            readonly name: string
+            readonly isDirectory: () => boolean
+            readonly isFile: () => boolean
+          }[]
+        }
         const toVirtual = (path: string): string => {
           if (Path.isUri(entry) && path.startsWith('/')) {
             const url = new URL(entry)
@@ -1368,7 +1396,7 @@ const evaluateGraph = (
           return Path.normalize(path)
         }
         await PrepareTypeScriptLibraries.prepareTypeScriptLibraries(
-          module.exports,
+          module.exports as PrepareTypeScriptLibraries.TypeScriptCompiler,
           {
             addDirectory: (path, entries) => {
               const directory = toVirtual(path)
@@ -1466,6 +1494,6 @@ export const createModuleRuntime = (): ModuleRuntime => {
   }
 }
 
-export const loadModuleGraph = (graph: ModuleGraph): any => {
+export const loadModuleGraph = (graph: ModuleGraph): unknown => {
   return createModuleRuntime().evaluate(graph).exports
 }

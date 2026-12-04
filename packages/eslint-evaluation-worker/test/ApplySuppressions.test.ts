@@ -9,12 +9,11 @@ const defaultRules = {
   'no-unused-vars': 'warn' as const,
 }
 
-const lint = (
-  text: string,
-  rules: Readonly<Record<string, 'error' | 'warn'>> = defaultRules,
-) => {
+const lint = (text: string) => {
   const linter = new Linter({ configType: 'flat', cwd: '/workspace' })
-  return linter.verify(text, [{ rules }], { filename: '/workspace/test.js' })
+  return linter.verify(text, [{ rules: defaultRules }], {
+    filename: '/workspace/test.js',
+  })
 }
 
 const createSuppressions = (

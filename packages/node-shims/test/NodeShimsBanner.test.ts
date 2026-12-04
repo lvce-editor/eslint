@@ -7,8 +7,9 @@ import {
   jest,
   test,
 } from '@jest/globals'
+import { getNodeModule } from './NodeShimsTestModules.ts'
 
-const originalModules = globalThis.modules
+const originalModules = Object.getOwnPropertyDescriptor(globalThis, 'modules')
 const originalRequire = globalThis.require
 const deprecatedFunction = (): number => 42
 
@@ -22,7 +23,7 @@ afterAll(() => {
   if (originalModules === undefined) {
     Reflect.deleteProperty(globalThis, 'modules')
   } else {
-    globalThis.modules = originalModules
+    Object.defineProperty(globalThis, 'modules', originalModules)
   }
   if (originalRequire === undefined) {
     Reflect.deleteProperty(globalThis, 'require')
@@ -38,35 +39,33 @@ describe('banner path shim', () => {
     ['/workspace/file.test.js', '.ts', 'file.test.js'],
     ['/workspace/', undefined, ''],
   ])('basename(%s, %s)', (value, extension, expected) => {
-    expect(globalThis.modules['node:path'].basename(value, extension)).toBe(
-      expected,
-    )
+    expect(getNodeModule('node:path').basename(value, extension)).toBe(expected)
   })
 
   test.each([
     ['/workspace/src/file.js', '/workspace/src'],
     ['file.js', '/'],
   ])('dirname(%s)', (value, expected) => {
-    expect(globalThis.modules['node:path'].dirname(value)).toBe(expected)
+    expect(getNodeModule('node:path').dirname(value)).toBe(expected)
   })
 
   test.each([
     ['/workspace/file.js', '.js'],
     ['/workspace.with-dot/file', ''],
   ])('extname(%s)', (value, expected) => {
-    expect(globalThis.modules['node:path'].extname(value)).toBe(expected)
+    expect(getNodeModule('node:path').extname(value)).toBe(expected)
   })
 
   test.each([
     ['/workspace/file.js', true],
     ['workspace/file.js', false],
   ])('isAbsolute(%s)', (value, expected) => {
-    expect(globalThis.modules['node:path'].isAbsolute(value)).toBe(expected)
+    expect(getNodeModule('node:path').isAbsolute(value)).toBe(expected)
   })
 
   test('join removes empty parts and duplicate separators', () => {
     expect(
-      globalThis.modules['node:path'].join('/workspace/', '', '/src', 'a.js'),
+      getNodeModule('node:path').join('/workspace/', '', '/src', 'a.js'),
     ).toBe('/workspace/src/a.js')
   })
 
@@ -74,7 +73,7 @@ describe('banner path shim', () => {
     ['/workspace//src/./file.js', '/workspace/src/file.js'],
     ['/workspace/.', '/workspace'],
   ])('normalize(%s)', (value, expected) => {
-    expect(globalThis.modules['node:path'].normalize(value)).toBe(expected)
+    expect(getNodeModule('node:path').normalize(value)).toBe(expected)
   })
 
   test.each([
@@ -83,17 +82,17 @@ describe('banner path shim', () => {
     ['/workspace', '/workspace/src/file.js', 'src/file.js'],
     ['/workspace/src/deep', '/other/file.js', '../../../other/file.js'],
   ])('relative(%s, %s)', (from, to, expected) => {
-    expect(globalThis.modules['node:path'].relative(from, to)).toBe(expected)
+    expect(getNodeModule('node:path').relative(from, to)).toBe(expected)
   })
 
   test('resolve appends relative paths and resets at absolute paths', () => {
     expect(
-      globalThis.modules['node:path'].resolve('ignored', '/workspace', 'src'),
+      getNodeModule('node:path').resolve('ignored', '/workspace', 'src'),
     ).toBe('/workspace/src')
   })
 
   test('exposes path constants and self references', () => {
-    const path = globalThis.modules['node:path']
+    const path = getNodeModule('node:path')
     expect(path.delimiter).toBe(':')
     expect(path.sep).toBe('/')
     expect(path.posix).toBe(path)
@@ -103,7 +102,7 @@ describe('banner path shim', () => {
 
 describe('banner file system shims', () => {
   test('provides file descriptor constants', () => {
-    expect(globalThis.modules['node:fs'].constants).toEqual({
+    expect(getNodeModule('node:fs').constants).toEqual({
       O_RDONLY: 0,
       O_RDWR: 2,
       O_WRONLY: 1,
@@ -111,7 +110,7 @@ describe('banner file system shims', () => {
   })
 
   test('existsSync reports files as unavailable', () => {
-    expect(globalThis.modules['node:fs'].existsSync('/file')).toBe(false)
+    expect(getNodeModule('node:fs').existsSync()).toBe(false)
   })
 
   test.each([
@@ -122,11 +121,11 @@ describe('banner file system shims', () => {
     ['statSync', 'fs.statSync is not available in web worker'],
     ['writeFileSync', 'fs.writeFileSync is not available in web worker'],
   ])('%s throws a descriptive error', (method, message) => {
-    expect(() => globalThis.modules['node:fs'][method]()).toThrow(message)
+    expect(() => getNodeModule('node:fs')[method]()).toThrow(message)
   })
 
   test('read stream exposes no-op stream methods', () => {
-    const stream = globalThis.modules['node:fs'].createReadStream()
+    const stream = getNodeModule('node:fs').createReadStream()
     expect(stream.fd).toBeUndefined()
     expect(stream.close()).toBeUndefined()
     expect(stream.destroy()).toBeUndefined()
@@ -136,7 +135,7 @@ describe('banner file system shims', () => {
   })
 
   test('write stream exposes no-op stream methods', () => {
-    const stream = globalThis.modules['node:fs'].createWriteStream()
+    const stream = getNodeModule('node:fs').createWriteStream()
     expect(stream.fd).toBeUndefined()
     expect(stream.close()).toBeUndefined()
     expect(stream.destroy()).toBeUndefined()
@@ -153,27 +152,27 @@ describe('banner file system shims', () => {
     ['stat', 'fs.promises.stat is not available in web worker'],
     ['writeFile', 'fs.promises.writeFile is not available in web worker'],
   ])('%s rejects with a descriptive error', async (method, message) => {
-    await expect(
-      globalThis.modules['node:fs/promises'][method](),
-    ).rejects.toThrow(message)
+    await expect(getNodeModule('node:fs/promises')[method]()).rejects.toThrow(
+      message,
+    )
   })
 })
 
 describe('banner util shim', () => {
   test('deprecate returns the original function', () => {
     expect(
-      globalThis.modules['node:util'].deprecate(deprecatedFunction, 'old'),
+      getNodeModule('node:util').deprecate(deprecatedFunction, 'old'),
     ).toBe(deprecatedFunction)
   })
 
   test('inspect formats values as indented JSON', () => {
-    expect(globalThis.modules['node:util'].inspect({ answer: 42 })).toBe(
+    expect(getNodeModule('node:util').inspect({ answer: 42 })).toBe(
       '{\n  "answer": 42\n}',
     )
   })
 
   test('promisify resolves a synchronous result', async () => {
-    const add = globalThis.modules['node:util'].promisify(
+    const add = getNodeModule('node:util').promisify(
       (left: number, right: number) => left + right,
     )
     await expect(add(20, 22)).resolves.toBe(42)
@@ -205,58 +204,56 @@ describe('banner util shim', () => {
     ['isWeakMap', new WeakMap(), true],
     ['isWeakSet', new WeakSet(), true],
   ])('%s identifies its value', (method, value, expected) => {
-    expect(globalThis.modules['node:util'].types[method](value)).toBe(expected)
+    expect(getNodeModule('node:util').types[method](value)).toBe(expected)
   })
 })
 
 describe('banner assert and os shims', () => {
   test.each(['equal', 'strictEqual'])('%s accepts equal values', (method) => {
-    expect(() => globalThis.modules['node:assert'][method](1, 1)).not.toThrow()
+    expect(() => getNodeModule('node:assert')[method](1, 1)).not.toThrow()
   })
 
   test.each(['equal', 'strictEqual'])('%s rejects unequal values', (method) => {
-    expect(() => globalThis.modules['node:assert'][method](1, 2)).toThrow(
+    expect(() => getNodeModule('node:assert')[method](1, 2)).toThrow(
       'Expected 2, but got 1',
     )
   })
 
   test('assert methods honor custom messages', () => {
-    expect(() =>
-      globalThis.modules['node:assert'].equal(1, 2, 'equal'),
-    ).toThrow('equal')
-    expect(() => globalThis.modules['node:assert'].ok(false, 'ok')).toThrow(
-      'ok',
+    expect(() => getNodeModule('node:assert').equal(1, 2, 'equal')).toThrow(
+      'equal',
     )
+    expect(() => getNodeModule('node:assert').ok(false, 'ok')).toThrow('ok')
   })
 
   test('ok accepts truthy values and reports falsy values', () => {
-    expect(() => globalThis.modules['node:assert'].ok(true)).not.toThrow()
-    expect(() => globalThis.modules['node:assert'].ok(false)).toThrow(
+    expect(() => getNodeModule('node:assert').ok(true)).not.toThrow()
+    expect(() => getNodeModule('node:assert').ok(false)).toThrow(
       'Assertion failed',
     )
   })
 
   test('os exposes stable browser values and a non-prefixed alias', () => {
-    const os = globalThis.modules['node:os']
+    const os = getNodeModule('node:os')
     expect(os.arch()).toBe('x64')
     expect(os.EOL).toBe('\n')
     expect(os.homedir()).toBe('/')
     expect(os.platform()).toBe('browser')
     expect(os.tmpdir()).toBe('/tmp')
-    expect(globalThis.modules.os).toBe(os)
+    expect(globalThis.modules?.os).toBe(os)
   })
 })
 
 describe('banner url and crypto shims', () => {
   test('converts string file URLs to paths', () => {
     expect(
-      globalThis.modules['node:url'].fileURLToPath('file:///workspace/a.js'),
+      getNodeModule('node:url').fileURLToPath('file:///workspace/a.js'),
     ).toBe('/workspace/a.js')
   })
 
   test('converts URL objects to paths', () => {
     expect(
-      globalThis.modules['node:url'].fileURLToPath(
+      getNodeModule('node:url').fileURLToPath(
         new URL('file:///workspace/a.js'),
       ),
     ).toBe('/workspace/a.js')
@@ -264,25 +261,25 @@ describe('banner url and crypto shims', () => {
 
   test('converts paths to file URLs and exposes an alias', () => {
     expect(
-      globalThis.modules['node:url'].pathToFileURL('/workspace/a.js').href,
+      getNodeModule('node:url').pathToFileURL('/workspace/a.js').href,
     ).toBe('file:///workspace/a.js')
-    expect(globalThis.modules.url).toBe(globalThis.modules['node:url'])
+    expect(globalThis.modules?.url).toBe(getNodeModule('node:url'))
   })
 
   test('creates deterministic string and non-string hashes', () => {
-    const stringHash = globalThis.modules['node:crypto'].createHash('sha256')
+    const stringHash = getNodeModule('node:crypto').createHash('sha256')
     stringHash.update('value')
     const first = stringHash.digest('hex')
     expect(first).toMatch(/^[0-9a-f]+$/)
 
-    const numberHash = globalThis.modules['node:crypto'].createHash('sha256')
+    const numberHash = getNodeModule('node:crypto').createHash('sha256')
     numberHash.update(42)
     expect(numberHash.digest('base64')).toMatch(/^[0-9a-f]+$/)
-    expect(globalThis.modules.crypto).toBe(globalThis.modules['node:crypto'])
+    expect(globalThis.modules?.crypto).toBe(getNodeModule('node:crypto'))
   })
 
   test('creates buffer-like random bytes', () => {
-    const bytes = globalThis.modules['node:crypto'].randomBytes(8)
+    const bytes = getNodeModule('node:crypto').randomBytes(8)
     expect(bytes).toHaveLength(8)
     expect(bytes.toString('hex')).toHaveLength(16)
     expect(bytes.toString('utf8')).toHaveLength(8)
@@ -291,15 +288,15 @@ describe('banner url and crypto shims', () => {
 
 describe('banner events and module shims', () => {
   test('creates require functions from module paths', () => {
-    expect(globalThis.modules['node:module']._cache).toEqual({})
-    expect(globalThis.modules['node:module'].createRequire('/file.js')).toBe(
+    expect(getNodeModule('node:module')._cache).toEqual({})
+    expect(getNodeModule('node:module').createRequire('/file.js')).toBe(
       globalThis.require,
     )
-    expect(globalThis.modules.module).toBe(globalThis.modules['node:module'])
+    expect(globalThis.modules?.module).toBe(getNodeModule('node:module'))
   })
 
   test('event emitters add, invoke, and remove listeners', () => {
-    const emitter = new globalThis.modules['node:events'].EventEmitter()
+    const emitter = new (getNodeModule('node:events').EventEmitter)()
     const listener = jest.fn()
     expect(emitter.emit('event', 1)).toBe(false)
     expect(emitter.on('event', listener)).toBe(emitter)
@@ -308,17 +305,17 @@ describe('banner events and module shims', () => {
     expect(emitter.removeListener('event', listener)).toBe(emitter)
     expect(emitter.removeListener('event', listener)).toBe(emitter)
     expect(emitter.emit('event')).toBe(false)
-    expect(globalThis.modules.events).toBe(globalThis.modules['node:events'])
+    expect(globalThis.modules?.events).toBe(getNodeModule('node:events'))
   })
 })
 
 describe('banner compatibility classes and registry', () => {
   test('provides tty and stream compatibility classes', () => {
-    const tty = globalThis.modules['node:tty']
+    const tty = getNodeModule('node:tty')
     expect(tty.isatty()).toBe(false)
     Reflect.construct(tty.ReadStream, [])
     Reflect.construct(tty.WriteStream, [])
-    expect(globalThis.modules.tty).toBe(tty)
+    expect(globalThis.modules?.tty).toBe(tty)
 
     for (const name of [
       'Duplex',
@@ -327,41 +324,41 @@ describe('banner compatibility classes and registry', () => {
       'Transform',
       'Writable',
     ]) {
-      Reflect.construct(globalThis.modules['node:stream'][name], [])
+      Reflect.construct(getNodeModule('node:stream')[name], [])
     }
-    expect(globalThis.modules.stream).toBe(globalThis.modules['node:stream'])
+    expect(globalThis.modules?.stream).toBe(getNodeModule('node:stream'))
   })
 
   test('reports worker thread support accurately', () => {
-    const workerThreads = globalThis.modules['node:worker_threads']
+    const workerThreads = getNodeModule('node:worker_threads')
     expect(workerThreads.isMainThread).toBe(false)
     expect(workerThreads.parentPort).toBeNull()
     expect(workerThreads.workerData).toBeNull()
     expect(() => new workerThreads.Worker()).toThrow(
       'Worker threads are not available in web worker',
     )
-    expect(globalThis.modules.worker_threads).toBe(workerThreads)
+    expect(globalThis.modules?.worker_threads).toBe(workerThreads)
   })
 
   test('preserves existing modules and provides common aliases', () => {
-    expect(globalThis.modules.sentinel).toBe('preserved')
+    expect(globalThis.modules?.sentinel).toBe('preserved')
     for (const name of ['path', 'fs', 'util', 'assert']) {
-      expect(globalThis.modules[name]).toBe(globalThis.modules[`node:${name}`])
+      expect(globalThis.modules?.[name]).toBe(
+        globalThis.modules?.[`node:${name}`],
+      )
     }
   })
 
   test('requires prefixed and non-prefixed registered modules', () => {
-    expect(globalThis.require('node:path')).toBe(
-      globalThis.modules['node:path'],
-    )
-    expect(globalThis.require('path')).toBe(globalThis.modules.path)
+    expect(globalThis.require!('node:path')).toBe(getNodeModule('node:path'))
+    expect(globalThis.require!('path')).toBe(globalThis.modules?.path)
   })
 
   test('rejects unknown modules', () => {
-    expect(() => globalThis.require('node:missing')).toThrow(
+    expect(() => globalThis.require!('node:missing')).toThrow(
       "Cannot find module 'node:missing'",
     )
-    expect(() => globalThis.require('missing')).toThrow(
+    expect(() => globalThis.require!('missing')).toThrow(
       "Cannot find module 'missing'",
     )
   })
