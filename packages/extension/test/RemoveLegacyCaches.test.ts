@@ -14,6 +14,7 @@ test('removes obsolete caches without deleting current or unrelated caches', asy
     'eslint-file-content-v2',
     'eslint-module-analysis-v4',
     'eslint-module-analysis-v6',
+    'eslint-module-analysis-v7',
     'lvce-runtime',
   ])
   Object.defineProperty(globalThis, 'caches', {
@@ -25,7 +26,7 @@ test('removes obsolete caches without deleting current or unrelated caches', asy
     'eslint-compiled-module-graph-v3',
     'eslint-file-content-v2',
     'eslint-module-analysis-v4',
-    'eslint-module-analysis-v6',
+    'eslint-module-analysis-v7',
     'lvce-runtime',
   ])
 })
@@ -39,5 +40,5 @@ test('unavailable storage does not prevent activation', async () => {
     value: { delete: deleteCache },
   })
   await expect(RemoveLegacyCaches.removeLegacyCaches()).resolves.toBeUndefined()
-  expect(deleteCache).toHaveBeenCalledTimes(7)
+  expect(deleteCache).toHaveBeenCalledTimes(8)
 })

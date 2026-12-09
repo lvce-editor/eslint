@@ -5,6 +5,7 @@ const legacyCacheNames = [
   'eslint-module-analysis-v2',
   'eslint-module-analysis-v3',
   'eslint-module-analysis-v5',
+  'eslint-module-analysis-v6',
   'eslint-file-content-v1',
 ]
 

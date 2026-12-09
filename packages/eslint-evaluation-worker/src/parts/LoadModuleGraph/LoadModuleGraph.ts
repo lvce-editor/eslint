@@ -240,6 +240,34 @@ const setImmediate = <Args extends readonly unknown[]>(
   ...args: Args
 ): ReturnType<typeof setTimeout> | number => setTimeout(callback, 0, ...args)
 
+// Browsers throw "Illegal invocation" when native timers run with a receiver
+// other than the global object. Node allows this, so dependencies such as
+// TypeScript's project service copy them onto host objects, e.g.
+// `{ ...ts.sys, setTimeout }.setTimeout(...)`. Give modules wrappers that
+// always call the global functions with the correct receiver.
+const timerGlobals = {
+  clearInterval: (
+    ...args: Parameters<typeof globalThis.clearInterval>
+  ): void => {
+    globalThis.clearInterval(...args)
+  },
+  clearTimeout: (...args: Parameters<typeof globalThis.clearTimeout>): void => {
+    globalThis.clearTimeout(...args)
+  },
+  queueMicrotask: (
+    ...args: Parameters<typeof globalThis.queueMicrotask>
+  ): void => {
+    globalThis.queueMicrotask(...args)
+  },
+  setInterval: (
+    ...args: Parameters<typeof globalThis.setInterval>
+  ): ReturnType<typeof globalThis.setInterval> =>
+    globalThis.setInterval(...args),
+  setTimeout: (
+    ...args: Parameters<typeof globalThis.setTimeout>
+  ): ReturnType<typeof globalThis.setTimeout> => globalThis.setTimeout(...args),
+}
+
 const resolutionKey = (parent: string, specifier: string): string =>
   `${parent}\0${specifier}`
 
@@ -908,6 +936,8 @@ const createBuiltins = (
       },
     },
     'node:util': {
+      // Deprecation warnings are not surfaced in the browser runtime.
+      deprecate: <T>(fn: T): T => fn,
       inspect: (value: unknown): string => JSON.stringify(value),
       isDeepStrictEqual,
       promisify,
@@ -1298,6 +1328,11 @@ const evaluateGraph = (
         'setImmediate',
         'SharedArrayBuffer',
         '__importStarWrapperCache',
+        'clearInterval',
+        'clearTimeout',
+        'queueMicrotask',
+        'setInterval',
+        'setTimeout',
         `'use strict';
       return function (module, exports, require, __filename, __dirname) {
         'use strict';
@@ -1312,6 +1347,11 @@ const evaluateGraph = (
         setImmediate,
         globalThis.SharedArrayBuffer ?? globalThis.ArrayBuffer,
         state.importStarWrapperCache,
+        timerGlobals.clearInterval,
+        timerGlobals.clearTimeout,
+        timerGlobals.queueMicrotask,
+        timerGlobals.setInterval,
+        timerGlobals.setTimeout,
       )
       evaluate(module, module.exports, require, id, Path.dirname(id))
       if (id.endsWith('/typescript/lib/typescript.js'))

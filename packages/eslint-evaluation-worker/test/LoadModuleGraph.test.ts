@@ -458,6 +458,61 @@ test('provides node immediate timer shims to config dependencies', () => {
   expect(value).toEqual(['function', 'function'])
 })
 
+test('provides receiver-independent timers to config dependencies', async () => {
+  // Browsers throw "Illegal invocation" when a native timer is called with a
+  // receiver other than the global object, for example after TypeScript's
+  // project service copies setTimeout onto its server host.
+  const names = [
+    'setTimeout',
+    'clearTimeout',
+    'setInterval',
+    'clearInterval',
+    'queueMicrotask',
+  ] as const
+  const originals = names.map(
+    (name) =>
+      [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+  )
+  for (const [name, descriptor] of originals) {
+    const original = descriptor?.value as (...args: unknown[]) => unknown
+    Object.defineProperty(globalThis, name, {
+      configurable: true,
+      value: function (this: unknown, ...args: unknown[]): unknown {
+        if (this !== undefined && this !== globalThis) {
+          throw new TypeError('Illegal invocation')
+        }
+        return original.apply(globalThis, args)
+      },
+      writable: true,
+    })
+  }
+  try {
+    const value = LoadModuleGraph.loadModuleGraph(
+      graph({
+        '/workspace/eslint.config.js': `const host = { setTimeout, clearTimeout, setInterval, clearInterval, queueMicrotask }
+module.exports = new Promise((resolve) => {
+  const calls = []
+  host.clearTimeout(host.setTimeout(() => calls.push('cancelled'), 0))
+  const interval = host.setInterval(() => {
+    host.clearInterval(interval)
+    calls.push('interval')
+  }, 0)
+  host.queueMicrotask(() => calls.push('microtask'))
+  host.setTimeout((value) => {
+    calls.push(value)
+    resolve(calls)
+  }, 5, 'timeout')
+})`,
+      }),
+    )
+    await expect(value).resolves.toEqual(['microtask', 'interval', 'timeout'])
+  } finally {
+    for (const [name, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor)
+    }
+  }
+})
+
 test('provides deep strict equality to config dependencies', () => {
   const value = LoadModuleGraph.loadModuleGraph(
     graph({
@@ -465,6 +520,15 @@ test('provides deep strict equality to config dependencies', () => {
     }),
   )
   expect(value).toEqual([true, false])
+})
+
+test('provides util.deprecate to config dependencies', () => {
+  const value = LoadModuleGraph.loadModuleGraph(
+    graph({
+      '/workspace/eslint.config.js': `const util = require('util'); const add = util.deprecate((a, b) => a + b, 'add is deprecated', 'DEP0001'); module.exports = add(1, 2)`,
+    }),
+  )
+  expect(value).toBe(3)
 })
 
 test('provides node module builtin metadata', () => {

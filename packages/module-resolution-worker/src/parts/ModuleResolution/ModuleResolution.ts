@@ -767,8 +767,14 @@ type Dependency = {
   readonly specifier: string
 }
 
+type DynamicRequirePattern = {
+  readonly prefix: string
+  readonly suffix: string
+}
+
 type DependencyAnalysis = {
   readonly dependencies: readonly Dependency[]
+  readonly dynamicRequirePatterns: readonly DynamicRequirePattern[]
   readonly fileSpecifiers: readonly string[]
   readonly usesGlobSync: boolean
   readonly usesLazyLoadingRuleMap: boolean
@@ -792,6 +798,18 @@ const isDependency = (value: unknown): value is Dependency => {
   )
 }
 
+const isDynamicRequirePattern = (
+  value: unknown,
+): value is DynamicRequirePattern => {
+  if (!value || typeof value !== 'object') {
+    return false
+  }
+  const candidate = value as Partial<DynamicRequirePattern>
+  return (
+    typeof candidate.prefix === 'string' && typeof candidate.suffix === 'string'
+  )
+}
+
 const isDependencyAnalysis = (value: unknown): value is DependencyAnalysis => {
   if (!value || typeof value !== 'object') {
     return false
@@ -800,6 +818,8 @@ const isDependencyAnalysis = (value: unknown): value is DependencyAnalysis => {
   return (
     Array.isArray(candidate.dependencies) &&
     candidate.dependencies.every(isDependency) &&
+    Array.isArray(candidate.dynamicRequirePatterns) &&
+    candidate.dynamicRequirePatterns.every(isDynamicRequirePattern) &&
     Array.isArray(candidate.fileSpecifiers) &&
     candidate.fileSpecifiers.every(
       (specifier) => typeof specifier === 'string',
@@ -862,6 +882,51 @@ const getInvokedFunction = (value: Node) => {
   return undefined
 }
 
+const getRequireSpecifier = (node: Node | null | undefined) => {
+  if (
+    node?.type === 'CallExpression' &&
+    node.callee?.type === 'Identifier' &&
+    node.callee.name === 'require' &&
+    node.arguments?.length === 1 &&
+    node.arguments[0]?.type === 'StringLiteral'
+  ) {
+    return node.arguments[0].value
+  }
+  return undefined
+}
+
+const unwrapMemberAccess = (node: Node | null | undefined) =>
+  node?.type === 'MemberExpression' ? node.object : node
+
+// Lazy loaders such as typescript-eslint's
+// `lazyRules({ 'rule-name': () => require('./rule-name') })`,
+// enhanced-resolve's `memoize(() => require('./ResolverFactory'))` and
+// `get Plugin() { return require('./Plugin') }` are not invoked during module
+// evaluation. Plugins can call them synchronously later, so the module they
+// return must be preloaded.
+const getLazyRequireSpecifier = (value: Node): string | undefined => {
+  if (
+    value.type !== 'ArrowFunctionExpression' &&
+    value.type !== 'FunctionExpression' &&
+    value.type !== 'ObjectMethod' &&
+    value.type !== 'ClassMethod'
+  ) {
+    return undefined
+  }
+  if (value.params.length > 0) {
+    return undefined
+  }
+  const { body } = value
+  if (body.type !== 'BlockStatement') {
+    return getRequireSpecifier(unwrapMemberAccess(body))
+  }
+  const [statement] = body.body
+  if (body.body.length !== 1 || statement?.type !== 'ReturnStatement') {
+    return undefined
+  }
+  return getRequireSpecifier(unwrapMemberAccess(statement.argument))
+}
+
 const getCommonJsExportedValue = (statement: Statement): Node | undefined => {
   const expression =
     statement.type === 'ExpressionStatement' ? statement.expression : undefined
@@ -922,6 +987,95 @@ const preserveCommonJsDefaultImport = (): PluginObj => ({
 })
 
 /* eslint-disable sonarjs/cognitive-complexity */
+const isCreateRequireCall = (node: Node | null | undefined): boolean => {
+  if (node?.type !== 'CallExpression') {
+    return false
+  }
+  const callee =
+    node.callee?.type === 'SequenceExpression'
+      ? node.callee.expressions.at(-1)
+      : node.callee
+  return (
+    (callee?.type === 'Identifier' && callee.name === 'createRequire') ||
+    (callee?.type === 'MemberExpression' &&
+      callee.property?.type === 'Identifier' &&
+      callee.property.name === 'createRequire')
+  )
+}
+
+// eslint-plugin-unicorn loads rule implementations on first use with
+// `const loadModule = createRequire(import.meta.url)` and
+// loadModule(`../${ruleId}.js`). Record the relative prefix and suffix so the
+// matching sibling modules can be preloaded for the synchronous runtime.
+const getDynamicRequirePatterns = (
+  programBody: readonly Statement[],
+): readonly DynamicRequirePattern[] => {
+  const requireNames = new Set<string>()
+  for (const statement of programBody) {
+    if (statement.type !== 'VariableDeclaration') {
+      continue
+    }
+    for (const declarator of statement.declarations) {
+      if (
+        declarator.id.type === 'Identifier' &&
+        isCreateRequireCall(declarator.init)
+      ) {
+        requireNames.add(declarator.id.name)
+      }
+    }
+  }
+  if (requireNames.size === 0) {
+    return []
+  }
+  const patterns = new Map<string, DynamicRequirePattern>()
+  const pending: unknown[] = [...programBody]
+  const seen = new WeakSet<object>()
+  while (pending.length > 0) {
+    const value = pending.pop()
+    if (!value || typeof value !== 'object' || seen.has(value)) {
+      continue
+    }
+    seen.add(value)
+    if (Array.isArray(value)) {
+      pending.push(...value)
+      continue
+    }
+    const node = value as Node
+    if (
+      node.type === 'CallExpression' &&
+      node.callee?.type === 'Identifier' &&
+      requireNames.has(node.callee.name) &&
+      node.arguments.length === 1 &&
+      node.arguments[0]?.type === 'TemplateLiteral' &&
+      node.arguments[0].expressions.length === 1
+    ) {
+      const [first, last] = node.arguments[0].quasis
+      const prefix = first?.value.cooked ?? ''
+      const suffix = last?.value.cooked ?? ''
+      if (
+        suffix &&
+        (prefix.startsWith('./') || prefix.startsWith('../')) &&
+        !suffix.includes('/')
+      ) {
+        patterns.set(`${prefix}\0${suffix}`, { prefix, suffix })
+      }
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (
+        key !== 'leadingComments' &&
+        key !== 'trailingComments' &&
+        key !== 'innerComments' &&
+        key !== 'loc' &&
+        child &&
+        typeof child === 'object'
+      ) {
+        pending.push(child)
+      }
+    }
+  }
+  return patterns.values().toArray()
+}
+
 const getDependencies = (
   ast: Node,
   includeTypeOnlyImports = false,
@@ -970,6 +1124,10 @@ const getDependencies = (
       value.callee.name === 'LazyLoadingRuleMap'
     ) {
       usesLazyLoadingRuleMap = true
+    }
+    const lazyRequireSpecifier = getLazyRequireSpecifier(value)
+    if (lazyRequireSpecifier !== undefined) {
+      addDependency(lazyRequireSpecifier, true)
     }
     if (nonInvokedFunctionTypes.includes(value.type)) {
       return
@@ -1107,6 +1265,7 @@ const getDependencies = (
       optional,
       specifier,
     })),
+    dynamicRequirePatterns: getDynamicRequirePatterns(programBody),
     fileSpecifiers: [...fileSpecifiers],
     usesGlobSync,
     usesLazyLoadingRuleMap,
@@ -1315,6 +1474,7 @@ const transpileUncached = (
   if (path.endsWith('.json')) {
     return {
       dependencies: [],
+      dynamicRequirePatterns: [],
       fileSpecifiers: [],
       substituteImportMeta: false,
       usesGlobSync: false,
@@ -1338,6 +1498,7 @@ const transpileUncached = (
           specifier,
         }),
       ),
+      dynamicRequirePatterns: [],
       fileSpecifiers: [],
       substituteImportMeta: false,
       usesGlobSync: false,
@@ -1611,6 +1772,7 @@ const loadModule = async (
     }
     const analysis = await transpile(path, source, scanCommonJs)
     const {
+      dynamicRequirePatterns,
       fileSpecifiers,
       source: transformed,
       usesGlobSync,
@@ -1677,6 +1839,9 @@ const loadModule = async (
         }
       }),
     )
+    for (const pattern of dynamicRequirePatterns) {
+      await visitDynamicRequireFiles(path, pattern)
+    }
     if (!usesGlobSync && !usesLazyLoadingRuleMap && !usesReaddirSync) {
       return
     }
@@ -1715,6 +1880,32 @@ const loadModule = async (
         extensions.some((extension) => extension && path.endsWith(extension))
       ) {
         await visit(path)
+      }
+    }
+  }
+
+  const visitDynamicRequireFiles = async (
+    path: string,
+    { prefix, suffix }: DynamicRequirePattern,
+  ): Promise<void> => {
+    const separatorIndex = prefix.lastIndexOf('/')
+    const directory = join(dirname(path), prefix.slice(0, separatorIndex))
+    const namePrefix = prefix.slice(separatorIndex + 1)
+    const entries = await FileSystem.readDirWithFileTypes(directory)
+    for (const entry of entries) {
+      const filePath = join(directory, entry.name)
+      if (
+        filePath !== path &&
+        entry.isFile &&
+        entry.name.startsWith(namePrefix) &&
+        entry.name.endsWith(suffix) &&
+        entry.name.length > namePrefix.length + suffix.length &&
+        !entry.name.endsWith('.d.ts') &&
+        extensions.some(
+          (extension) => extension && entry.name.endsWith(extension),
+        )
+      ) {
+        await visit(filePath)
       }
     }
   }
