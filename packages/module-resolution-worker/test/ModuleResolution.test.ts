@@ -1263,6 +1263,62 @@ test('preloads sibling modules referenced by a LazyLoadingRuleMap', async () => 
   )
 })
 
+test('preloads rule modules referenced by typescript-eslint lazyRules', async () => {
+  setFiles({
+    '/lazy-rules-workspace/eslint.config.js': `module.exports = require('./rules')`,
+    '/lazy-rules-workspace/first.js': `module.exports = { default: 'first' }`,
+    '/lazy-rules-workspace/rules.js': `"use strict";
+const lazyRules_1 = require("./util/lazyRules");
+const rules = (0, lazyRules_1.lazyRules)({
+    first: () => require('./first'),
+    'second-rule': () => require('./second'),
+});
+module.exports = rules;`,
+    '/lazy-rules-workspace/second.js': `module.exports = { default: 'second' }`,
+    '/lazy-rules-workspace/unused.js': `module.exports = { default: 'unused' }`,
+    '/lazy-rules-workspace/util/lazyRules.js': `exports.lazyRules = loaders => loaders`,
+  })
+  const graph = await LoadEslintConfig.loadEslintConfig(
+    '/lazy-rules-workspace/eslint.config.js',
+  )
+  expect(graph.modules['/lazy-rules-workspace/first.js']).toBe(
+    `module.exports = { default: 'first' }`,
+  )
+  expect(graph.modules['/lazy-rules-workspace/second.js']).toBe(
+    `module.exports = { default: 'second' }`,
+  )
+  expect(graph.resolutions['/lazy-rules-workspace/rules.js\0./first']).toBe(
+    '/lazy-rules-workspace/first.js',
+  )
+  expect(Object.keys(graph.modules)).not.toContain(
+    '/lazy-rules-workspace/unused.js',
+  )
+})
+
+test('preloads rule modules loaded through a createRequire template path', async () => {
+  setFiles({
+    '/lazy-require-workspace/eslint.config.js': `import plugin from './plugin/index.js'; export default plugin`,
+    '/lazy-require-workspace/plugin/index.js': `import { createLazyRule } from '../rules/rule/to-eslint-rule.js'; export default { rules: { first: createLazyRule('first') } }`,
+    '/lazy-require-workspace/rules/first.js': `export default { create: () => ({}) }`,
+    '/lazy-require-workspace/rules/notes.md': `not a module`,
+    '/lazy-require-workspace/rules/rule/to-eslint-rule.js': `import { createRequire } from 'node:module'
+const loadModule = createRequire(import.meta.url)
+export const createLazyRule = (ruleId) => ({
+  create: (context) => loadModule(\`../\${ruleId}.js\`).default.create(context),
+})`,
+    '/lazy-require-workspace/rules/second.js': `export default { create: () => ({}) }`,
+    '/lazy-require-workspace/rules/types.d.ts': `export {}`,
+  })
+  const graph = await LoadEslintConfig.loadEslintConfig(
+    '/lazy-require-workspace/eslint.config.js',
+  )
+  const paths = Object.keys(graph.modules)
+  expect(paths).toContain('/lazy-require-workspace/rules/first.js')
+  expect(paths).toContain('/lazy-require-workspace/rules/second.js')
+  expect(paths).not.toContain('/lazy-require-workspace/rules/types.d.ts')
+  expect(paths).not.toContain('/lazy-require-workspace/rules/notes.md')
+})
+
 test('handles circular dependencies', async () => {
   setFiles({
     '/workspace/a.js': `require('./b.js'); module.exports = []`,
