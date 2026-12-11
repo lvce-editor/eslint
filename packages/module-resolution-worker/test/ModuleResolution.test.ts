@@ -1295,6 +1295,61 @@ module.exports = rules;`,
   )
 })
 
+test('preloads typescript-eslint lazy rules required optionally by another plugin', async () => {
+  // eslint-plugin-jest's unbound-method rule optionally requires
+  // @typescript-eslint/eslint-plugin and reads one of its lazily loaded rules.
+  const root = '/optional-plugin-workspace'
+  const typescriptEslint = `${root}/node_modules/@typescript-eslint/eslint-plugin`
+  setFiles({
+    [`${root}/eslint.config.js`]: `module.exports = require('eslint-plugin-jest')`,
+    [`${root}/node_modules/eslint-plugin-jest/lib/index.js`]: `module.exports = { rules: { 'unbound-method': require('./rules/unbound-method') } }`,
+    [`${root}/node_modules/eslint-plugin-jest/lib/rules/unbound-method.js`]: `"use strict";
+const baseRule = (() => {
+  try {
+    const TSESLintPlugin = require('@typescript-eslint/eslint-plugin');
+    return TSESLintPlugin.rules['unbound-method'];
+  } catch (e) {
+    if (e.code === 'MODULE_NOT_FOUND') {
+      return null;
+    }
+    throw e;
+  }
+})();
+exports.default = { baseRule };`,
+    [`${root}/node_modules/eslint-plugin-jest/package.json`]: `{"name":"eslint-plugin-jest","main":"lib/index.js"}`,
+    [`${typescriptEslint}/dist/index.js`]: `"use strict";
+const rules_1 = require("./rules");
+module.exports = { rules: rules_1.default };`,
+    [`${typescriptEslint}/dist/rules/await-thenable.js`]: `exports.default = 'await-thenable'`,
+    [`${typescriptEslint}/dist/rules/index.js`]: `"use strict";
+const lazyRules_1 = require("../util/lazyRules");
+const rules = (0, lazyRules_1.lazyRules)({
+    'await-thenable': () => require('./await-thenable'),
+    'unbound-method': () => require('./unbound-method'),
+});
+exports.default = rules;`,
+    [`${typescriptEslint}/dist/rules/unbound-method.js`]: `exports.default = 'unbound-method'`,
+    [`${typescriptEslint}/dist/util/lazyRules.js`]: `exports.lazyRules = loaders => loaders`,
+    [`${typescriptEslint}/package.json`]: `{"name":"@typescript-eslint/eslint-plugin","main":"dist/index.js"}`,
+  })
+  const graph = await LoadEslintConfig.loadEslintConfig(
+    `${root}/eslint.config.js`,
+  )
+  expect(
+    graph.resolutions[
+      `${root}/node_modules/eslint-plugin-jest/lib/rules/unbound-method.js\0@typescript-eslint/eslint-plugin`
+    ],
+  ).toBe(`${typescriptEslint}/dist/index.js`)
+  expect(
+    graph.resolutions[
+      `${typescriptEslint}/dist/rules/index.js\0./unbound-method`
+    ],
+  ).toBe(`${typescriptEslint}/dist/rules/unbound-method.js`)
+  expect(
+    graph.modules[`${typescriptEslint}/dist/rules/unbound-method.js`],
+  ).toBe(`exports.default = 'unbound-method'`)
+})
+
 test('preloads rule modules loaded through a createRequire template path', async () => {
   setFiles({
     '/lazy-require-workspace/eslint.config.js': `import plugin from './plugin/index.js'; export default plugin`,
