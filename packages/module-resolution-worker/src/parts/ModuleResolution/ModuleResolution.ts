@@ -1,6 +1,12 @@
 import type { PluginObj } from '@babel/core'
 import type { ParserOptions } from '@babel/parser'
-import type { FunctionDeclaration, Node, Statement } from '@babel/types'
+import type {
+  ArrowFunctionExpression,
+  FunctionDeclaration,
+  FunctionExpression,
+  Node,
+  Statement,
+} from '@babel/types'
 import { packages, type transform, transformFromAst } from '@babel/standalone'
 import * as ComputeTextHash from '../ComputeTextHash/ComputeTextHash.ts'
 import * as FileSystem from '../FileSystem/FileSystem.ts'
@@ -927,6 +933,18 @@ const getLazyRequireSpecifier = (value: Node): string | undefined => {
   return getRequireSpecifier(unwrapMemberAccess(statement.argument))
 }
 
+// A block-bodied callback without parameters that is passed to a call, such as
+// enhanced-resolve's `memoize(() => { const fs = require('graceful-fs') ... })`.
+// Its statements run later, so their requires are preloaded as optional
+// dependencies, like the single-return form above.
+const isLazyBlockCallback = (
+  node: Node | null | undefined,
+): node is ArrowFunctionExpression | FunctionExpression =>
+  (node?.type === 'ArrowFunctionExpression' ||
+    node?.type === 'FunctionExpression') &&
+  node.params.length === 0 &&
+  node.body.type === 'BlockStatement'
+
 const getCommonJsExportedValue = (statement: Statement): Node | undefined => {
   const expression =
     statement.type === 'ExpressionStatement' ? statement.expression : undefined
@@ -1107,6 +1125,12 @@ const getDependencies = (
     seen.add(value)
     const call = value.type === 'CallExpression' ? value : undefined
     const callee = call?.callee
+    const callArguments = call?.arguments ?? []
+    for (const argument of callArguments) {
+      if (isLazyBlockCallback(argument)) {
+        visit(argument.body, true)
+      }
+    }
     const invokedFunction =
       getInvokedFunction(value) ??
       (callee?.type === 'Identifier' ? functions.get(callee.name) : undefined)
