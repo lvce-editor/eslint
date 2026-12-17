@@ -50,6 +50,7 @@ const provideDiagnosticsWithOptions = async (textDocument: TextDocument, require
       return []
     }
     const { text } = textDocument
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- text documents come from the extension host API and may have no uri.
     const filePath = textDocument.uri ?? 'file.js'
     configPath = await FindEslintConfig.findEslintConfig(filePath)
     if (requireConfig && !configPath) {

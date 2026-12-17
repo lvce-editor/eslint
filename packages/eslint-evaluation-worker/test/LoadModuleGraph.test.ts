@@ -941,5 +941,5 @@ test('keeps callable assert shims isolated between runtimes', () => {
   expect(() => first(true)).not.toThrow()
   expect(() => second(false)).toThrow('Assertion failed')
   expect(() => first.deepStrictEqual({ value: 1 }, { value: 1 })).not.toThrow()
-  expect(() => second.deepStrictEqual({ value: 1 }, { value: 2 })).toThrow()
+  expect(() => second.deepStrictEqual({ value: 1 }, { value: 2 })).toThrow('Assertion failed')
 })

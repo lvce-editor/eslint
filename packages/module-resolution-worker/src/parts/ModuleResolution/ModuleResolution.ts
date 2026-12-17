@@ -678,7 +678,7 @@ const getInvokedFunction = (value: Node) => {
   if (isFunctionExpression(callee)) {
     return callee
   }
-  if (callee?.type === 'MemberExpression' && isFunctionExpression(callee.object)) {
+  if (callee.type === 'MemberExpression' && isFunctionExpression(callee.object)) {
     return callee.object
   }
   return undefined
@@ -687,9 +687,9 @@ const getInvokedFunction = (value: Node) => {
 const getRequireSpecifier = (node: Node | null | undefined) => {
   if (
     node?.type === 'CallExpression' &&
-    node.callee?.type === 'Identifier' &&
+    node.callee.type === 'Identifier' &&
     node.callee.name === 'require' &&
-    node.arguments?.length === 1 &&
+    node.arguments.length === 1 &&
     node.arguments[0]?.type === 'StringLiteral'
   ) {
     return node.arguments[0].value
@@ -722,7 +722,7 @@ const getLazyRequireSpecifier = (value: Node): string | undefined => {
     return getRequireSpecifier(unwrapMemberAccess(body))
   }
   const [statement] = body.body
-  if (body.body.length !== 1 || statement?.type !== 'ReturnStatement') {
+  if (body.body.length !== 1 || statement.type !== 'ReturnStatement') {
     return undefined
   }
   return getRequireSpecifier(unwrapMemberAccess(statement.argument))
@@ -737,21 +737,21 @@ const isLazyBlockCallback = (node: Node | null | undefined): node is ArrowFuncti
 
 const getCommonJsExportedValue = (statement: Statement): Node | undefined => {
   const expression = statement.type === 'ExpressionStatement' ? statement.expression : undefined
-  if (expression?.type !== 'AssignmentExpression' || expression.left?.type !== 'MemberExpression') {
+  if (expression?.type !== 'AssignmentExpression' || expression.left.type !== 'MemberExpression') {
     return undefined
   }
   const { object } = expression.left
   const isModuleExports =
-    object?.type === 'Identifier' &&
+    object.type === 'Identifier' &&
     object.name === 'module' &&
-    expression.left.property?.type === 'Identifier' &&
+    expression.left.property.type === 'Identifier' &&
     expression.left.property.name === 'exports'
-  const isExportsProperty = object?.type === 'Identifier' && object.name === 'exports'
+  const isExportsProperty = object.type === 'Identifier' && object.name === 'exports'
   const isModuleExportsProperty =
-    object?.type === 'MemberExpression' &&
-    object.object?.type === 'Identifier' &&
+    object.type === 'MemberExpression' &&
+    object.object.type === 'Identifier' &&
     object.object.name === 'module' &&
-    object.property?.type === 'Identifier' &&
+    object.property.type === 'Identifier' &&
     object.property.name === 'exports'
   return isModuleExports || isExportsProperty || isModuleExportsProperty ? expression.right : undefined
 }
@@ -765,8 +765,8 @@ const preserveCommonJsDefaultImport = (): PluginObj => ({
       }
       const [parameter] = node.params
       const [statement] = node.body.body
-      const conditional = statement?.type === 'ReturnStatement' ? statement.argument : undefined
-      if (parameter?.type !== 'Identifier' || conditional?.type !== 'ConditionalExpression') {
+      const conditional = statement.type === 'ReturnStatement' ? statement.argument : undefined
+      if (parameter.type !== 'Identifier' || conditional?.type !== 'ConditionalExpression') {
         return
       }
       const hasDefault = packages.types.binaryExpression('in', packages.types.stringLiteral('default'), packages.types.identifier(parameter.name))
@@ -780,10 +780,10 @@ const isCreateRequireCall = (node: Node | null | undefined): boolean => {
   if (node?.type !== 'CallExpression') {
     return false
   }
-  const callee = node.callee?.type === 'SequenceExpression' ? node.callee.expressions.at(-1) : node.callee
+  const callee = node.callee.type === 'SequenceExpression' ? node.callee.expressions.at(-1) : node.callee
   return (
     (callee?.type === 'Identifier' && callee.name === 'createRequire') ||
-    (callee?.type === 'MemberExpression' && callee.property?.type === 'Identifier' && callee.property.name === 'createRequire')
+    (callee?.type === 'MemberExpression' && callee.property.type === 'Identifier' && callee.property.name === 'createRequire')
   )
 }
 
@@ -822,15 +822,15 @@ const getDynamicRequirePatterns = (programBody: readonly Statement[]): readonly 
     const node = value as Node
     if (
       node.type === 'CallExpression' &&
-      node.callee?.type === 'Identifier' &&
+      node.callee.type === 'Identifier' &&
       requireNames.has(node.callee.name) &&
       node.arguments.length === 1 &&
       node.arguments[0]?.type === 'TemplateLiteral' &&
       node.arguments[0].expressions.length === 1
     ) {
       const [first, last] = node.arguments[0].quasis
-      const prefix = first?.value.cooked ?? ''
-      const suffix = last?.value.cooked ?? ''
+      const prefix = first.value.cooked ?? ''
+      const suffix = last.value.cooked ?? ''
       if (suffix && (prefix.startsWith('./') || prefix.startsWith('../')) && !suffix.includes('/')) {
         patterns.set(`${prefix}\0${suffix}`, { prefix, suffix })
       }
@@ -884,7 +884,7 @@ const getDependencies = (ast: Node, includeTypeOnlyImports = false): DependencyA
       }
       return
     }
-    if (value.type === 'NewExpression' && value.callee?.type === 'Identifier' && value.callee.name === 'LazyLoadingRuleMap') {
+    if (value.type === 'NewExpression' && value.callee.type === 'Identifier' && value.callee.name === 'LazyLoadingRuleMap') {
       usesLazyLoadingRuleMap = true
     }
     const lazyRequireSpecifier = getLazyRequireSpecifier(value)
@@ -903,17 +903,17 @@ const getDependencies = (ast: Node, includeTypeOnlyImports = false): DependencyA
     const isRequire = callee?.type === 'Identifier' && callee.name === 'require'
     const isRequireResolve =
       callee?.type === 'MemberExpression' &&
-      callee.object?.type === 'Identifier' &&
+      callee.object.type === 'Identifier' &&
       callee.object.name === 'require' &&
-      callee.property?.type === 'Identifier' &&
+      callee.property.type === 'Identifier' &&
       callee.property.name === 'resolve'
     const directCallee = callee?.type === 'SequenceExpression' ? callee.expressions.at(-1) : callee
     if (
       value.type === 'CallExpression' &&
       directCallee?.type === 'MemberExpression' &&
-      directCallee.object?.type === 'Identifier' &&
+      directCallee.object.type === 'Identifier' &&
       directCallee.object.name === 'glob' &&
-      directCallee.property?.type === 'Identifier' &&
+      directCallee.property.type === 'Identifier' &&
       directCallee.property.name === 'sync'
     ) {
       usesGlobSync = true
@@ -921,23 +921,23 @@ const getDependencies = (ast: Node, includeTypeOnlyImports = false): DependencyA
     if (
       value.type === 'CallExpression' &&
       ((directCallee?.type === 'Identifier' && directCallee.name === 'readdirSync') ||
-        (directCallee?.type === 'MemberExpression' && directCallee.property?.type === 'Identifier' && directCallee.property.name === 'readdirSync'))
+        (directCallee?.type === 'MemberExpression' && directCallee.property.type === 'Identifier' && directCallee.property.name === 'readdirSync'))
     ) {
       usesReaddirSync = true
     }
     if (
       value.type === 'CallExpression' &&
       directCallee?.type === 'MemberExpression' &&
-      directCallee.property?.type === 'Identifier' &&
+      directCallee.property.type === 'Identifier' &&
       directCallee.property.name === 'readFileSync'
     ) {
-      const argument = value.arguments?.[0]
-      if (argument?.type === 'StringLiteral') {
+      const argument = value.arguments[0]
+      if (argument.type === 'StringLiteral') {
         fileSpecifiers.add(argument.value)
       } else if (
-        argument?.type === 'CallExpression' &&
-        argument.callee?.type === 'MemberExpression' &&
-        argument.callee.property?.type === 'Identifier' &&
+        argument.type === 'CallExpression' &&
+        argument.callee.type === 'MemberExpression' &&
+        argument.callee.property.type === 'Identifier' &&
         ['join', 'resolve'].includes(argument.callee.property.name)
       ) {
         const parts = argument.arguments.filter((part) => part.type === 'StringLiteral').map((part) => part.value)
@@ -945,10 +945,10 @@ const getDependencies = (ast: Node, includeTypeOnlyImports = false): DependencyA
           (part) =>
             (part.type === 'Identifier' && part.name === '__dirname') ||
             (part.type === 'MemberExpression' &&
-              part.object?.type === 'MetaProperty' &&
-              part.object.meta?.name === 'import' &&
-              part.object.property?.name === 'meta' &&
-              part.property?.type === 'Identifier' &&
+              part.object.type === 'MetaProperty' &&
+              part.object.meta.name === 'import' &&
+              part.object.property.name === 'meta' &&
+              part.property.type === 'Identifier' &&
               part.property.name === 'dirname'),
         )
         if (hasModuleDirectory && parts.length > 0) {
@@ -959,7 +959,7 @@ const getDependencies = (ast: Node, includeTypeOnlyImports = false): DependencyA
     if (
       value.type === 'CallExpression' &&
       (isRequire || isRequireResolve) &&
-      value.arguments?.length === 1 &&
+      value.arguments.length === 1 &&
       value.arguments[0]?.type === 'StringLiteral'
     ) {
       addDependency(value.arguments[0].value, optional)
@@ -1030,18 +1030,18 @@ const transformDynamicModuleLoading = ({ types }: { readonly types: typeof packa
     AwaitExpression: {
       exit(path): void {
         const { argument } = path.node
-        if (argument?.type === 'ImportExpression' || (argument?.type === 'CallExpression' && argument.callee?.type === 'Import')) {
+        if (argument.type === 'ImportExpression' || (argument.type === 'CallExpression' && argument.callee.type === 'Import')) {
           const arguments_ = argument.type === 'ImportExpression' ? [argument.source] : argument.arguments
           path.replaceWith(types.callExpression(types.identifier('require'), arguments_))
           return
         }
         const isTopLevelPromiseAll =
-          path.parentPath?.isExpressionStatement() &&
-          argument?.type === 'CallExpression' &&
-          argument.callee?.type === 'MemberExpression' &&
-          argument.callee.object?.type === 'Identifier' &&
+          path.parentPath.isExpressionStatement() &&
+          argument.type === 'CallExpression' &&
+          argument.callee.type === 'MemberExpression' &&
+          argument.callee.object.type === 'Identifier' &&
           argument.callee.object.name === 'Promise' &&
-          argument.callee.property?.type === 'Identifier' &&
+          argument.callee.property.type === 'Identifier' &&
           argument.callee.property.name === 'all'
         if (isTopLevelPromiseAll) {
           path.replaceWith(argument)
@@ -1114,14 +1114,14 @@ const rewriteTypeScriptImportStar = (path: string, source: string): string | und
     if (!node || typeof node !== 'object') {
       return
     }
-    if (node.type === 'CallExpression' && node.callee?.type === 'Identifier' && node.callee.name === '__importStar' && node.arguments?.length === 1) {
+    if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === '__importStar' && node.arguments.length === 1) {
       const requireCall = node.arguments[0]
-      const specifier = requireCall?.type === 'CallExpression' ? requireCall.arguments[0] : undefined
+      const specifier = requireCall.type === 'CallExpression' ? requireCall.arguments[0] : undefined
       if (
-        requireCall?.type === 'CallExpression' &&
-        requireCall.callee?.type === 'Identifier' &&
+        requireCall.type === 'CallExpression' &&
+        requireCall.callee.type === 'Identifier' &&
         requireCall.callee.name === 'require' &&
-        requireCall.arguments?.length === 1 &&
+        requireCall.arguments.length === 1 &&
         specifier?.type === 'StringLiteral' &&
         specifier.value === 'typescript' &&
         typeof node.start === 'number' &&
@@ -1400,6 +1400,7 @@ const loadModule = async (
     if (preloadedSource && typeof preloadedSource !== 'string') {
       throw new Error(`Cannot evaluate binary module: ${path}`)
     }
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- lazyModules and files are plain records, so lookups can miss.
     const source = knownSource ?? lazyModules[path] ?? preloadedSource ?? (await FileSystem.readFile(path))
     totalBytes += source.length
     if (totalBytes > maxTotalBytes) {

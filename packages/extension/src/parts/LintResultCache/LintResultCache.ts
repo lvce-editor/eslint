@@ -102,6 +102,7 @@ const isCachedModuleGraph = (value: unknown): value is CachedModuleGraph => {
     Boolean(candidate.deferredFiles) &&
     typeof candidate.deferredFiles === 'object' &&
     !Array.isArray(candidate.deferredFiles) &&
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- validates cached JSON read from storage.
     Object.values(candidate.deferredFiles).every((encoding) => encoding === 'utf8' || encoding === 'base64') &&
     Array.isArray(candidate.files) &&
     candidate.files.every(isCachedFile) &&
@@ -171,7 +172,7 @@ const loadGraphRevision = async (cacheKey: string): Promise<string | undefined> 
     }
     // Raw dictionary content is absent from the compiled graph. Its current
     // hashes must still participate in persisted diagnostic invalidation.
-    return deferredPaths.length === 0 ? revision : ComputeTextHash.computeTextHash(JSON.stringify([revision, hashes.slice(entries.length)]))
+    return deferredPaths.length === 0 ? revision : await ComputeTextHash.computeTextHash(JSON.stringify([revision, hashes.slice(entries.length)]))
   } catch {
     return undefined
   }

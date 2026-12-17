@@ -109,6 +109,7 @@ const toErrorDetails = (error: unknown): ErrorDetails => {
 }
 
 const getMajorVersion = (Eslint: EslintConstructor): number => {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the eslint module is loaded from the user's workspace and may lack version.
   const [majorVersion = ''] = Eslint.version?.split('.', 1) ?? []
   const major = Number(majorVersion)
   return Number.isFinite(major) ? major : 0
@@ -122,12 +123,14 @@ const toNativeAbsolutePath = (filePath: string): string => {
     }
   }
   const { process } = globalThis as GlobalWithProcess
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- process is a web worker shim here and may be missing.
   if (process?.platform !== 'win32' || !filePath.startsWith('/')) {
     return filePath
   }
   if (/^\/[a-z]:\//i.test(filePath)) {
     return filePath.slice(1).replaceAll('/', '\\')
   }
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- process is a web worker shim here and may lack cwd.
   const currentDirectory = process.cwd?.() ?? ''
   const drive = /^[a-z]:/i.exec(currentDirectory)?.[0] ?? 'C:'
   return `${drive}${filePath.replaceAll('/', '\\')}`
@@ -216,6 +219,7 @@ const lintWithContext = async (context: LintContext, text: string, filePath: str
   if (context.type === 'modern') {
     if (context.prepareTypeScriptLibraries) {
       const config = await context.engine.calculateConfigForFile(filePath)
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- calculateConfigForFile returns undefined for ignored files.
       await context.prepareTypeScriptLibraries(text, filePath, context.baseDirectory, config?.languageOptions?.parserOptions ?? {})
     }
     const results = await context.engine.lintText(text, {
@@ -226,6 +230,7 @@ const lintWithContext = async (context: LintContext, text: string, filePath: str
   }
   if (context.prepareTypeScriptLibraries) {
     for (const config of context.config) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- config entries come from the user's eslint config.
       await context.prepareTypeScriptLibraries(text, filePath, context.baseDirectory, config?.languageOptions?.parserOptions ?? {})
     }
   }
@@ -234,6 +239,7 @@ const lintWithContext = async (context: LintContext, text: string, filePath: str
 
 const filterCspellRules = (config: readonly Linter.Config[]): Linter.Config[] => {
   return config.map((entry) => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- config entries come from the user's eslint config.
     if (!entry || typeof entry !== 'object' || !entry.rules) {
       return entry
     }

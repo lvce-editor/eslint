@@ -106,6 +106,7 @@ const isCachedModuleGraph = (value: unknown): value is CachedModuleGraph => {
     Boolean(candidate.deferredFiles) &&
     typeof candidate.deferredFiles === 'object' &&
     !Array.isArray(candidate.deferredFiles) &&
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- validates cached JSON read from storage.
     Object.values(candidate.deferredFiles).every((encoding) => encoding === 'utf8' || encoding === 'base64') &&
     Array.isArray(candidate.files) &&
     candidate.files.every(isCachedFile) &&

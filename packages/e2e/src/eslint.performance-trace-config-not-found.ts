@@ -18,7 +18,7 @@ export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
   if (
     !trace.configDiscovery ||
     trace.error?.stage !== 'configDiscovery' ||
-    trace.error?.details?.code !== 'ESLINT_CONFIG_NOT_FOUND' ||
+    trace.error.details.code !== 'ESLINT_CONFIG_NOT_FOUND' ||
     trace.configPath !== null ||
     trace.configDiscovery.directoryReadCount < 1
   ) {

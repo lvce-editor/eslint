@@ -3,7 +3,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 export const name = 'eslint.html-uri'
 
 export const test: Test = async ({ Command, FileSystem, Main }) => {
-  const workspaceName = `eslint-opfs-${Date.now()}`
+  const workspaceName = 'eslint-opfs-html-uri'
   const workspaceUri = `html:///${workspaceName}`
   const opfsRoot = await FileSystem.getOpfsRoot()
   try {

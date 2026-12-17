@@ -37,7 +37,7 @@ export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
     !trace.configResolution ||
     !trace.configEvaluation ||
     trace.error?.stage !== 'configEvaluation' ||
-    !trace.error?.details?.message?.includes('broken config') ||
+    !trace.error.details.message?.includes('broken config') ||
     trace.configResolution.fileReadCount < 1 ||
     trace.configResolution.files.some((file: { uri: string; path?: string }) => !file.uri.startsWith('file://') || 'path' in file) ||
     trace.configEvaluation.durationMs < 0

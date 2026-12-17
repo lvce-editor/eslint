@@ -4,11 +4,16 @@ import * as Path from '../Path/Path.ts'
 type LintMessage = ReturnType<Linter['verify']>[number]
 
 interface Suppressions {
-  readonly [filePath: string]: {
-    readonly [ruleId: string]: {
-      readonly count: number
-    }
-  }
+  // Loaded from the suppressions JSON file, so lookups can miss.
+  readonly [filePath: string]:
+    | {
+        readonly [ruleId: string]:
+          | {
+              readonly count: number
+            }
+          | undefined
+      }
+    | undefined
 }
 
 export interface LoadedSuppressions {

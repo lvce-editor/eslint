@@ -16,7 +16,7 @@ type VirtualFile = NonNullable<ModuleGraph['files']>[string]
 export const removeSourceMappingURL = (source: string): string => source.replaceAll(/^[\t ]*\/\/[#@]\s*sourceMappingURL=[^\r\n]*/gm, '')
 
 interface RuntimeState {
-  readonly deferredFiles: Record<string, 'base64' | 'utf8'>
+  readonly deferredFiles: Record<string, 'base64' | 'utf8' | undefined>
   readonly evaluatedGraphIds: Map<string, string>
   readonly evaluatedModules: Map<string, CommonJsModule>
   readonly executableFingerprints: Map<string, string>
@@ -868,7 +868,7 @@ const areVirtualFilesEqual = (a: VirtualFile, b: VirtualFile): boolean => {
   if (typeof a === 'string') {
     return a === b
   }
-  return typeof b !== 'string' && a.encoding === b.encoding && a.content === b.content
+  return typeof b !== 'string' && a.content === b.content
 }
 
 const mergeFiles = (state: RuntimeState, files: Readonly<Record<string, VirtualFile>>): void => {
@@ -1128,6 +1128,7 @@ const evaluateGraph = (state: RuntimeState, graph: ModuleGraph): EvaluatedModule
         builtins['node:process'],
         clearImmediate,
         setImmediate,
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- SharedArrayBuffer is undefined when the page is not cross-origin isolated.
         globalThis.SharedArrayBuffer ?? globalThis.ArrayBuffer,
         state.importStarWrapperCache,
         timerGlobals.clearInterval,
@@ -1169,7 +1170,7 @@ const evaluateGraph = (state: RuntimeState, graph: ModuleGraph): EvaluatedModule
     baseDirectory: string,
     parserOptions: PrepareTypeScriptLibraries.ParserOptions,
   ): Promise<void> => {
-    if (!parserOptions?.project && !parserOptions?.projectService) return
+    if (!parserOptions.project && !parserOptions.projectService) return
     for (const path of state.executableFingerprints.keys()) {
       if (path.endsWith('/typescript/lib/typescript.js')) load(path)
     }

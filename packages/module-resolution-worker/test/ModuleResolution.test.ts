@@ -1281,7 +1281,7 @@ test.each(['jsx', 'tsx'])('preloads imports from a %s React document', async (ex
     [path]: "import { value } from './value.js'; export const App = () => <div>{value}</div>",
   })
   const graph = await LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js', path)
-  expect(graph.files?.['/workspace/value.js']).toBe(`export const value = 'hello'`)
+  expect(graph.files['/workspace/value.js']).toBe(`export const value = 'hello'`)
 })
 
 test('reuses config dependencies when opening another TypeScript file', async () => {

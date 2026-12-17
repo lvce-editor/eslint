@@ -261,7 +261,7 @@ export const prepareTypeScriptLibraries = async (
   parserOptions: ParserOptions,
   load: ReadFiles = readFiles,
 ): Promise<void> => {
-  if (!parserOptions?.project && !parserOptions?.projectService) return
+  if (!parserOptions.project && !parserOptions.projectService) return
   if (parserOptions.programs?.length && !parserOptions.projectService) return
   const root = Path.normalize(parserOptions.tsconfigRootDir ?? baseDirectory)
   const documentPath = Path.normalize(filePath)
