@@ -52,13 +52,8 @@
         "src/parts/ErrorCodes/ErrorCodes.ts"
       ],
       "ignoreIssues": {
-        "src/parts/ExtensionHost/ExtensionHostCodeActionsProviderEslint.ts": [
-          "exports",
-          "types"
-        ],
-        "src/parts/ExtensionHost/ExtensionHostDiagnosticProviderEslint.ts": [
-          "exports"
-        ],
+        "src/parts/ExtensionHost/ExtensionHostCodeActionsProviderEslint.ts": ["exports", "types"],
+        "src/parts/ExtensionHost/ExtensionHostDiagnosticProviderEslint.ts": ["exports"],
         "src/parts/Main/Main.ts": ["exports"]
       }
     },

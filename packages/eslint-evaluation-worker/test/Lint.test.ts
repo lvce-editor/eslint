@@ -10,8 +10,7 @@ import * as LoadModuleGraph from '../src/parts/LoadModuleGraph/LoadModuleGraph.t
 
 const eslint = { ESLint, Linter }
 
-const evaluate = (graph: ModuleGraph): EvaluatedModuleGraph =>
-  LoadModuleGraph.createModuleRuntime().evaluate(graph)
+const evaluate = (graph: ModuleGraph): EvaluatedModuleGraph => LoadModuleGraph.createModuleRuntime().evaluate(graph)
 
 const createGraph = (config: string, id = config): EvaluatedModuleGraph =>
   evaluate({
@@ -22,41 +21,23 @@ const createGraph = (config: string, id = config): EvaluatedModuleGraph =>
   })
 
 test('uses the secure default config when no project config exists', async () => {
-  const results = await Lint.lint(
-    'debugger',
-    '/workspace/file.js',
-    undefined,
-    eslint,
-  )
-  expect(results).toEqual([
-    expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' }),
-  ])
+  const results = await Lint.lint('debugger', '/workspace/file.js', undefined, eslint)
+  expect(results).toEqual([expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' })])
 })
 
 test('converts a virtual document uri to an absolute linter path', async () => {
-  const results = await Lint.lint(
-    'debugger',
-    'memfs:///workspace/file.js',
-    undefined,
-    eslint,
-  )
-  expect(results).toEqual([
-    expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' }),
-  ])
+  const results = await Lint.lint('debugger', 'memfs:///workspace/file.js', undefined, eslint)
+  expect(results).toEqual([expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' })])
 })
 
 test('uses rules from a loaded flat config', async () => {
   const results = await Lint.lint(
     'if (value == null) {}',
     '/workspace/file.js',
-    createGraph(
-      `module.exports = [{ languageOptions: { globals: { value: 'readonly' } }, rules: { eqeqeq: 'error' } }]`,
-    ),
+    createGraph(`module.exports = [{ languageOptions: { globals: { value: 'readonly' } }, rules: { eqeqeq: 'error' } }]`),
     eslint,
   )
-  expect(results).toEqual([
-    expect.objectContaining({ ruleId: 'eqeqeq', severity: 'error' }),
-  ])
+  expect(results).toEqual([expect.objectContaining({ ruleId: 'eqeqeq', severity: 'error' })])
 })
 
 test('runs a dynamically loaded plugin rule', async () => {
@@ -73,12 +54,7 @@ test('runs a dynamically loaded plugin rule', async () => {
       [`${configPath}\0eslint-plugin-demo`]: pluginPath,
     },
   })
-  const results = await Lint.lint(
-    'const foo = 1',
-    '/workspace/file.js',
-    graph,
-    eslint,
-  )
+  const results = await Lint.lint('const foo = 1', '/workspace/file.js', graph, eslint)
   expect(results).toEqual([
     expect.objectContaining({
       message: 'Do not use foo',
@@ -107,16 +83,8 @@ test('replays only cspell after deferred checking completes', async () => {
     },
   })
 
-  const results = await Lint.lint(
-    'debugger',
-    '/workspace/file.js',
-    graph,
-    eslint,
-  )
-  expect(results.map(({ ruleId }) => ruleId)).toEqual([
-    '@cspell/spellchecker',
-    'no-debugger',
-  ])
+  const results = await Lint.lint('debugger', '/workspace/file.js', graph, eslint)
+  expect(results.map(({ ruleId }) => ruleId)).toEqual(['@cspell/spellchecker', 'no-debugger'])
 })
 
 test('reuses loaded config modules until the graph changes', async () => {
@@ -139,12 +107,7 @@ test('reuses loaded config modules until the graph changes', async () => {
 
   const first = await Lint.lint('', '/workspace/file.js', graph, eslint)
   const second = await Lint.lint('', '/workspace/file.js', graph, eslint)
-  const reloaded = await Lint.lint(
-    '',
-    '/workspace/file.js',
-    createCountingGraph('reloaded-graph'),
-    eslint,
-  )
+  const reloaded = await Lint.lint('', '/workspace/file.js', createCountingGraph('reloaded-graph'), eslint)
 
   expect(first[0].message).toBe('1')
   expect(second[0].message).toBe('2')
@@ -166,12 +129,7 @@ test('reuses the ESLint engine for the same graph', async () => {
 
   await Lint.lint('', '/workspace/file.js', graph, countingEslint)
   await Lint.lint('', '/workspace/file.js', graph, countingEslint)
-  await Lint.lint(
-    '',
-    '/workspace/file.js',
-    createGraph(`module.exports = [{ rules: {} }]`, 'different-graph'),
-    countingEslint,
-  )
+  await Lint.lint('', '/workspace/file.js', createGraph(`module.exports = [{ rules: {} }]`, 'different-graph'), countingEslint)
 
   expect(constructions).toBe(2)
 })
@@ -206,15 +164,8 @@ test('passes an absolute file path to parser services', async () => {
     },
     resolutions: {},
   })
-  const results = await Lint.lint(
-    '',
-    '/workspace/source/file.ts',
-    graph,
-    eslint,
-  )
-  expect(results[0].message.replaceAll('\\', '/')).toMatch(
-    /\/workspace\/source\/file\.ts$/,
-  )
+  const results = await Lint.lint('', '/workspace/source/file.ts', graph, eslint)
+  expect(results[0].message.replaceAll('\\', '/')).toMatch(/\/workspace\/source\/file\.ts$/)
 })
 
 test('preserves warning severity and source locations', async () => {
@@ -238,9 +189,7 @@ test('returns no diagnostics for a file ignored by flat config', async () => {
   const results = await Lint.lint(
     'console.log("ignored")',
     '/workspace/ignored/file.js',
-    createGraph(
-      `module.exports = [{ ignores: ['ignored/**'] }, { files: ['**/*.js'], rules: { 'no-console': 'error' } }]`,
-    ),
+    createGraph(`module.exports = [{ ignores: ['ignored/**'] }, { files: ['**/*.js'], rules: { 'no-console': 'error' } }]`),
     eslint,
   )
   expect(results).toEqual([])
@@ -250,9 +199,7 @@ test('preserves fixes returned by ESLint rules', async () => {
   const results = await Lint.lint(
     'const value = "test"',
     '/workspace/file.js',
-    createGraph(
-      `module.exports = [{ rules: { quotes: ['error', 'single'] } }]`,
-    ),
+    createGraph(`module.exports = [{ rules: { quotes: ['error', 'single'] } }]`),
     eslint,
   )
 
@@ -271,9 +218,7 @@ test('applies loaded bulk suppressions', async () => {
   const results = await Lint.lint(
     'debugger; missing',
     '/workspace/src/file.js',
-    createGraph(
-      `module.exports = [{ rules: { 'no-debugger': 'error', 'no-undef': 'error' } }]`,
-    ),
+    createGraph(`module.exports = [{ rules: { 'no-debugger': 'error', 'no-undef': 'error' } }]`),
     eslint,
     {
       baseDirectory: '/workspace',
@@ -298,19 +243,7 @@ test('prepares libraries from the effective per-file parser options before moder
       received.push(args)
     },
   }
-  const result = await Lint.lint(
-    'debugger',
-    '/workspace/src/file.js',
-    graph,
-    eslint,
-  )
+  const result = await Lint.lint('debugger', '/workspace/src/file.js', graph, eslint)
   expect(result[0].ruleId).toBe('no-debugger')
-  expect(received).toEqual([
-    [
-      'debugger',
-      resolve('/workspace/src/file.js'),
-      resolve('/workspace'),
-      expect.objectContaining({ project: false }),
-    ],
-  ])
+  expect(received).toEqual([['debugger', resolve('/workspace/src/file.js'), resolve('/workspace'), expect.objectContaining({ project: false })]])
 })

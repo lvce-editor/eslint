@@ -17,24 +17,16 @@ const getFreePort = async (): Promise<number> => {
     server.close()
     throw new Error('Could not allocate a TCP port')
   }
-  await new Promise<void>((resolvePromise, reject) =>
-    server.close((error) => (error ? reject(error) : resolvePromise())),
-  )
+  await new Promise<void>((resolvePromise, reject) => server.close((error) => (error ? reject(error) : resolvePromise())))
   return address.port
 }
 
 const canConnect = async (url: string): Promise<boolean> => {
   return new Promise((resolvePromise) => {
-    const outgoing = request(
-      url,
-      { method: 'GET', timeout: 1000 },
-      (response) => {
-        response.resume()
-        resolvePromise(
-          Boolean(response.statusCode && response.statusCode < 500),
-        )
-      },
-    )
+    const outgoing = request(url, { method: 'GET', timeout: 1000 }, (response) => {
+      response.resume()
+      resolvePromise(Boolean(response.statusCode && response.statusCode < 500))
+    })
     outgoing.on('error', () => resolvePromise(false))
     outgoing.on('timeout', () => {
       outgoing.destroy()
@@ -45,9 +37,7 @@ const canConnect = async (url: string): Promise<boolean> => {
 }
 
 const wait = async (milliseconds: number): Promise<void> => {
-  await new Promise((resolvePromise) =>
-    setTimeout(resolvePromise, milliseconds),
-  )
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, milliseconds))
 }
 
 export const startServer = async ({
@@ -65,32 +55,23 @@ export const startServer = async ({
 }): Promise<RunningServer> => {
   const port = await getFreePort()
   const runtimeDirectory = await mkdtemp(join(testPath, 'runtime-'))
-  const child = spawn(
-    process.execPath,
-    [
-      serverPath,
-      workspace,
-      `--only-extension=${extensionPath}`,
-      `--test-path=${testPath}`,
-    ],
-    {
-      detached: process.platform !== 'win32',
-      env: {
-        ...process.env,
-        FOLDER: workspace,
-        PORT: String(port),
-        XDG_CACHE_HOME: join(runtimeDirectory, 'cache'),
-        XDG_CONFIG_HOME: join(runtimeDirectory, 'config'),
-        XDG_DATA_HOME: join(runtimeDirectory, 'data'),
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
+  const child = spawn(process.execPath, [serverPath, workspace, `--only-extension=${extensionPath}`, `--test-path=${testPath}`], {
+    detached: process.platform !== 'win32',
+    env: {
+      ...process.env,
+      FOLDER: workspace,
+      PORT: String(port),
+      XDG_CACHE_HOME: join(runtimeDirectory, 'cache'),
+      XDG_CONFIG_HOME: join(runtimeDirectory, 'config'),
+      XDG_DATA_HOME: join(runtimeDirectory, 'data'),
     },
-  )
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   let output = ''
-  child.stdout?.on('data', (chunk) => {
+  child.stdout.on('data', (chunk) => {
     output += String(chunk)
   })
-  child.stderr?.on('data', (chunk) => {
+  child.stderr.on('data', (chunk) => {
     output += String(chunk)
   })
 

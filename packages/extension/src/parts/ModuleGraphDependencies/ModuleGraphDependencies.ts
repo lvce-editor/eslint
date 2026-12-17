@@ -8,22 +8,8 @@ interface GraphDependencies {
   readonly root: string
 }
 
-const ignoredWorkspaceDirectories = new Set([
-  '.git',
-  '.tmp',
-  'coverage',
-  'dist',
-  'node_modules',
-])
-const virtualFileExtensions = [
-  '.cjs',
-  '.js',
-  '.jsx',
-  '.json',
-  '.mjs',
-  '.ts',
-  '.tsx',
-]
+const ignoredWorkspaceDirectories = new Set(['.git', '.tmp', 'coverage', 'dist', 'node_modules'])
+const virtualFileExtensions = ['.cjs', '.js', '.jsx', '.json', '.mjs', '.ts', '.tsx']
 const typeScriptPaths = new Set<string>()
 const graphDependencies = new Map<string, GraphDependencies>()
 
@@ -37,11 +23,7 @@ const toPath = (uri: string): string => {
 const normalize = (path: string): string => Path.normalize(toPath(path))
 
 const getChangedPaths = (changes: Readonly<FileChanges>): readonly string[] => {
-  return [
-    ...(changes.changed ?? []),
-    ...(changes.deleted ?? []),
-    ...(changes.renamed ?? []).flat(),
-  ].map(normalize)
+  return [...(changes.changed ?? []), ...(changes.deleted ?? []), ...(changes.renamed ?? []).flat()].map(normalize)
 }
 
 const isVirtualWorkspaceFile = (path: string, root: string): boolean => {
@@ -50,10 +32,7 @@ const isVirtualWorkspaceFile = (path: string, root: string): boolean => {
   }
   const relativePath = path.slice(root.length + 1)
   const pathParts = relativePath.split('/')
-  return (
-    pathParts.every((part) => !ignoredWorkspaceDirectories.has(part)) &&
-    virtualFileExtensions.some((extension) => path.endsWith(extension))
-  )
+  return pathParts.every((part) => !ignoredWorkspaceDirectories.has(part)) && virtualFileExtensions.some((extension) => path.endsWith(extension))
 }
 
 const record = (cacheKey: string, graph: ModuleGraph): void => {
@@ -75,39 +54,21 @@ export const clear = (): void => {
   typeScriptPaths.clear()
 }
 
-export const getAffectedCacheKeys = (
-  changes: Readonly<FileChanges>,
-): readonly string[] => {
+export const getAffectedCacheKeys = (changes: Readonly<FileChanges>): readonly string[] => {
   const changedPaths = getChangedPaths(changes)
   const affected: string[] = []
   const typeScriptChanged = changedPaths.some((path) =>
-    typeScriptPaths
-      .values()
-      .some(
-        (dependency) =>
-          path === dependency || path.startsWith(`${dependency}/`),
-      ),
+    typeScriptPaths.values().some((dependency) => path === dependency || path.startsWith(`${dependency}/`)),
   )
   for (const [cacheKey, dependencies] of graphDependencies) {
-    if (
-      typeScriptChanged ||
-      changedPaths.some(
-        (path) =>
-          dependencies.paths.has(path) ||
-          isVirtualWorkspaceFile(path, dependencies.root),
-      )
-    ) {
+    if (typeScriptChanged || changedPaths.some((path) => dependencies.paths.has(path) || isVirtualWorkspaceFile(path, dependencies.root))) {
       affected.push(cacheKey)
     }
   }
   return affected
 }
 
-export const recordConfigGraph = (
-  path: string,
-  filePath: string | undefined,
-  graph: ModuleGraph,
-): void => {
+export const recordConfigGraph = (path: string, filePath: string | undefined, graph: ModuleGraph): void => {
   const entryUri = FileSystem.toUri(normalize(path))
   const fileUri = filePath ? FileSystem.toUri(normalize(filePath)) : ''
   record(`module:${entryUri}:${fileUri}`, graph)
@@ -116,11 +77,7 @@ export const recordConfigGraph = (
   }
 }
 
-export const recordEslintGraph = (
-  path: string,
-  projectPath: string | undefined,
-  graph: ModuleGraph,
-): void => {
+export const recordEslintGraph = (path: string, projectPath: string | undefined, graph: ModuleGraph): void => {
   const entryUri = FileSystem.toUri(normalize(projectPath ?? path))
   record(`commonjs-project:${entryUri}`, graph)
 }

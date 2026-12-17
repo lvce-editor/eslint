@@ -18,6 +18,7 @@ export const createNodeCrypto = () => ({
   },
   randomBytes: (size: number) => {
     const array = new Uint8Array(size)
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- this shim also runs where crypto.getRandomValues is unavailable.
     if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
       crypto.getRandomValues(array)
     } else {
@@ -29,9 +30,7 @@ export const createNodeCrypto = () => ({
       length: array.length,
       toString: (encoding: string): string => {
         if (encoding === 'hex') {
-          return Array.from(array, (value) =>
-            value.toString(16).padStart(2, '0'),
-          ).join('')
+          return Array.from(array, (value) => value.toString(16).padStart(2, '0')).join('')
         }
         return String.fromCharCode(...array)
       },

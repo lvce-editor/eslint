@@ -1,10 +1,6 @@
-export const isUri = (path: string): boolean =>
-  /^[a-z][a-z\d+.-]*:\/\//i.test(path)
+export const isUri = (path: string): boolean => /^[a-z][a-z\d+.-]*:\/\//i.test(path)
 
-const splitAuthority = (
-  prefix: string,
-  remainder: string,
-): [string, string] => {
+const splitAuthority = (prefix: string, remainder: string): [string, string] => {
   const separator = remainder.indexOf('/')
   if (!prefix || separator === 0) {
     return ['', remainder]
@@ -16,11 +12,7 @@ const splitAuthority = (
 }
 
 export const normalize = (path: string): string => {
-  if (
-    path.startsWith('/') &&
-    !path.endsWith('/') &&
-    !/\\|\/(?:\/|\.{1,2}(?:\/|$))/.test(path)
-  ) {
+  if (path.startsWith('/') && !path.endsWith('/') && !/\\|\/(?:\/|\.{1,2}(?:\/|$))/.test(path)) {
     return path
   }
   const normalizedSlashes = path.replaceAll('\\', '/')
@@ -56,9 +48,7 @@ export const dirname = (path: string): string => {
 export const basename = (path: string, suffix = ''): string => {
   const normalized = normalize(path)
   const value = normalized.slice(normalized.lastIndexOf('/') + 1)
-  return suffix && value.endsWith(suffix)
-    ? value.slice(0, -suffix.length)
-    : value
+  return suffix && value.endsWith(suffix) ? value.slice(0, -suffix.length) : value
 }
 
 export const extname = (path: string): string => {
@@ -67,8 +57,7 @@ export const extname = (path: string): string => {
   return index <= 0 ? '' : value.slice(index)
 }
 
-export const join = (...parts: readonly string[]): string =>
-  normalize(parts.join('/'))
+export const join = (...parts: readonly string[]): string => normalize(parts.join('/'))
 
 export const toFileSystemPath = (path: string): string => {
   if (!/^[a-z][a-z\d+.-]*:\/\//i.test(path)) {
@@ -84,8 +73,5 @@ export const relative = (from: string, to: string): string => {
   while (fromParts[index] === toParts[index] && index < fromParts.length) {
     index++
   }
-  return [
-    ...fromParts.slice(index).map(() => '..'),
-    ...toParts.slice(index),
-  ].join('/')
+  return [...fromParts.slice(index).map(() => '..'), ...toParts.slice(index)].join('/')
 }

@@ -21,11 +21,7 @@ interface FileSystemApi {
 
 interface TextCache {
   readonly getText: (hash: string) => Promise<string | undefined>
-  readonly setText: (
-    hash: string,
-    content: string,
-    contentType: string,
-  ) => Promise<void>
+  readonly setText: (hash: string, content: string, contentType: string) => Promise<void>
 }
 
 export const state: {
@@ -73,9 +69,7 @@ const getFileHash = async (uri: string): Promise<string | undefined> => {
   }
 }
 
-export const getFileHashes = async (
-  paths: readonly string[],
-): Promise<readonly (string | null)[]> => {
+export const getFileHashes = async (paths: readonly string[]): Promise<readonly (string | null)[]> => {
   const uris = paths.map(toUri)
   const fileUris = uris.filter((uri) => uri.startsWith('file://'))
   const hashes: Array<string | null> = uris.map(() => null)
@@ -121,24 +115,15 @@ const getCachedContent = async (hash: string): Promise<string | undefined> => {
   }
 }
 
-const cacheContent = async (
-  uri: string,
-  expectedHash: string,
-  content: string,
-): Promise<void> => {
+const cacheContent = async (uri: string, expectedHash: string, content: string): Promise<void> => {
   try {
     const contentHash = await state.computeTextHash(content)
     if (contentHash === expectedHash) {
-      const contentType = new URL(uri).pathname.toLowerCase().endsWith('.json')
-        ? 'application/json'
-        : 'application/javascript'
+      const contentType = new URL(uri).pathname.toLowerCase().endsWith('.json') ? 'application/json' : 'application/javascript'
       await state.cache.setText(expectedHash, content, contentType)
     }
   } catch (error) {
-    Logger.warn(
-      `Failed to write ESLint file cache entry ${expectedHash}`,
-      error,
-    )
+    Logger.warn(`Failed to write ESLint file cache entry ${expectedHash}`, error)
   }
 }
 
@@ -206,10 +191,7 @@ export const stat = async (
   isDirectory: boolean
 }> => {
   const result = await state.api.stat(toUri(path))
-  const type =
-    result && typeof result === 'object' && 'type' in result
-      ? result.type
-      : result
+  const type = result && typeof result === 'object' && 'type' in result ? result.type : result
   return {
     isDirectory: type === 3 || type === 11,
     isFile: type === 7 || type === 10,

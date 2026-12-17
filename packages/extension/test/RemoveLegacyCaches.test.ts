@@ -32,9 +32,7 @@ test('removes obsolete caches without deleting current or unrelated caches', asy
 })
 
 test('unavailable storage does not prevent activation', async () => {
-  const deleteCache = jest
-    .fn<CacheStorage['delete']>()
-    .mockRejectedValue(new Error('unavailable'))
+  const deleteCache = jest.fn<CacheStorage['delete']>().mockRejectedValue(new Error('unavailable'))
   Object.defineProperty(globalThis, 'caches', {
     configurable: true,
     value: { delete: deleteCache },

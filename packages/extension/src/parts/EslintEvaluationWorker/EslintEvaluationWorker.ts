@@ -24,12 +24,7 @@ export interface EslintPerformanceTrace {
   readonly configResolution?: ModuleResolutionWorker.ResolutionStats
   readonly error?: {
     readonly details: ModuleResolutionWorker.ErrorDetails
-    readonly stage:
-      | 'configEvaluation'
-      | 'configResolution'
-      | 'eslintEvaluation'
-      | 'eslintResolution'
-      | 'lint'
+    readonly stage: 'configEvaluation' | 'configResolution' | 'eslintEvaluation' | 'eslintResolution' | 'lint'
   }
   readonly eslintEvaluation?: {
     readonly durationMs: number
@@ -44,10 +39,7 @@ export interface EslintPerformanceTrace {
 
 export interface Rpc {
   readonly dispose: () => Promise<void>
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 const commandMap = {
@@ -55,8 +47,7 @@ const commandMap = {
   'FileSystem.readFileAsBase64': FileSystem.readFileAsBase64,
   'ModuleResolution.loadEslintConfig': ModuleResolutionWorker.loadEslintConfig,
   'ModuleResolution.loadEslintModule': ModuleResolutionWorker.loadEslintModule,
-  'ModuleResolution.readTypeScriptFiles':
-    ModuleResolutionWorker.readTypeScriptFiles,
+  'ModuleResolution.readTypeScriptFiles': ModuleResolutionWorker.readTypeScriptFiles,
 }
 
 type CreateRpc = (options: CreateRpcOptions) => Promise<Rpc>
@@ -91,10 +82,7 @@ const getRpc = (): Promise<Rpc> => {
   return rpcPromise
 }
 
-const invoke = async <T>(
-  method: string,
-  ...params: readonly unknown[]
-): Promise<T> => {
+const invoke = async <T>(method: string, ...params: readonly unknown[]): Promise<T> => {
   const rpc = await getRpc()
   return (await rpc.invoke(method, ...params)) as T
 }
@@ -152,21 +140,8 @@ export async function lint(
 ): Promise<LintResult[] | EslintPerformanceTrace> {
   return ModuleResolutionWorker.runInSession(async () => {
     if (captureStats) {
-      return invoke<EslintPerformanceTrace>(
-        'EslintEvaluation.lint',
-        text,
-        filePath,
-        configPath,
-        loadedSuppressions,
-        true,
-      )
+      return invoke<EslintPerformanceTrace>('EslintEvaluation.lint', text, filePath, configPath, loadedSuppressions, true)
     }
-    return invoke<LintResult[]>(
-      'EslintEvaluation.lint',
-      text,
-      filePath,
-      configPath,
-      loadedSuppressions,
-    )
+    return invoke<LintResult[]>('EslintEvaluation.lint', text, filePath, configPath, loadedSuppressions)
   })
 }

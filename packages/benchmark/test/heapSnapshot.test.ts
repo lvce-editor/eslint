@@ -41,10 +41,7 @@ await test('summarizes string memory categories and duplicate scripts', () => {
   ]
   const summary = summarizeHeapSnapshot({
     edges: [2, 2, 4, 2, 4, 8],
-    nodes: [
-      3, 1, 16, 1, 3, 3, 16, 1, 2, 5, 300_000, 0, 2, 5, 300_000, 0, 2, 6, 100,
-      0, 2, 7, 80, 0,
-    ],
+    nodes: [3, 1, 16, 1, 3, 3, 16, 1, 2, 5, 300_000, 0, 2, 5, 300_000, 0, 2, 6, 100, 0, 2, 7, 80, 0],
     snapshot: {
       meta: {
         edge_fields: ['type', 'name_or_index', 'to_node'],

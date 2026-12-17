@@ -1,17 +1,11 @@
-import type {
-  FileResult,
-  ReadFiles,
-} from '../PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
+import type { FileResult, ReadFiles } from '../PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
 import * as PrepareTypeScriptLibraries from '../PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
 
 class TypeScriptProgramFilesPending extends Error {
   override readonly name = 'TypeScriptProgramFilesPending'
 }
 
-export const create = (
-  addFile: (path: string, content: string) => void,
-  addMetadata: (result: FileResult) => void,
-) => {
+export const create = (addFile: (path: string, content: string) => void, addMetadata: (result: FileResult) => void) => {
   type Request = Parameters<ReadFiles>[0][number]
   const checked = new Set<string>()
   const requests = new Map<string, Request>()
@@ -21,16 +15,12 @@ export const create = (
   let used: Set<string> | undefined
   let totalBytes = 0
   const request = (kind: Request['kind'], path: string): void => {
-    const library =
-      /\/typescript\/lib\/lib[^/]*\.d\.ts$/.test(path) ||
-      path.includes('/node_modules/@typescript/lib-')
+    const library = /\/typescript\/lib\/lib[^/]*\.d\.ts$/.test(path) || path.includes('/node_modules/@typescript/lib-')
     if (!evaluating || (!used && !library)) return
     const key = `${kind}\0${path}`
     if (!checked.has(key)) requests.set(key, { kind, path })
   }
-  const wrap = (compiler: {
-    readonly createProgram?: (...args: readonly unknown[]) => unknown
-  }): object => {
+  const wrap = (compiler: { readonly createProgram?: (...args: readonly unknown[]) => unknown }): object => {
     if (typeof compiler.createProgram !== 'function') return compiler
     const original = compiler.createProgram
     const createProgram = (...args: readonly unknown[]): unknown => {
@@ -40,9 +30,7 @@ export const create = (
       try {
         program = original(...args)
         if (requests.size > 0) {
-          throw new TypeScriptProgramFilesPending(
-            'TypeScript Program needs virtual files',
-          )
+          throw new TypeScriptProgramFilesPending('TypeScript Program needs virtual files')
         }
         for (const path of used) retained.add(path)
       } finally {
@@ -59,16 +47,13 @@ export const create = (
     )
   }
   const hydrate = async (): Promise<void> => {
-    const results = await PrepareTypeScriptLibraries.readFiles(
-      requests.values().toArray(),
-    )
+    const results = await PrepareTypeScriptLibraries.readFiles(requests.values().toArray())
     requests.clear()
     for (const result of results) {
       checked.add(`${result.kind}\0${result.path}`)
       if (typeof result.content === 'string') {
         totalBytes += result.content.length
-        if (totalBytes > 64 * 1024 * 1024)
-          throw new Error('TypeScript files exceed the 64 MB file limit')
+        if (totalBytes > 64 * 1024 * 1024) throw new Error('TypeScript files exceed the 64 MB file limit')
         staged.set(result.path, result.content)
       }
       addMetadata(result)
@@ -87,15 +72,9 @@ export const create = (
     totalBytes = 0
   }
   const ensureReady = (): void => {
-    if (requests.size > 0)
-      throw new TypeScriptProgramFilesPending(
-        'TypeScript Program needs virtual files',
-      )
+    if (requests.size > 0) throw new TypeScriptProgramFilesPending('TypeScript Program needs virtual files')
   }
-  const evaluate = async <T>(
-    task: () => T,
-    discard: () => void,
-  ): Promise<T> => {
+  const evaluate = async <T>(task: () => T, discard: () => void): Promise<T> => {
     for (let pass = 0; pass < 128; pass++) {
       evaluating = true
       try {

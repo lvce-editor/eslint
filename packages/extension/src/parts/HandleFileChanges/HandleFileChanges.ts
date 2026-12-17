@@ -1,27 +1,17 @@
 import type { Disposable } from '@lvce-editor/api'
-import {
-  executeCommand,
-  type FileChanges,
-  registerFileChangeHandler,
-} from '@lvce-editor/api'
+import { executeCommand, type FileChanges, registerFileChangeHandler } from '@lvce-editor/api'
 import * as EslintEvaluationWorker from '../EslintEvaluationWorker/EslintEvaluationWorker.ts'
 import * as FindEslintConfig from '../FindEslintConfig/FindEslintConfig.ts'
 import * as LoadSuppressions from '../LoadSuppressions/LoadSuppressions.ts'
 import * as ModuleResolutionWorker from '../ModuleResolutionWorker/ModuleResolutionWorker.ts'
 
-type InvalidateForFileChanges = (
-  changes: Readonly<FileChanges>,
-) => boolean | Promise<boolean>
+type InvalidateForFileChanges = (changes: Readonly<FileChanges>) => boolean | Promise<boolean>
 type UpdateAllDiagnostics = () => Promise<unknown>
 type ClearCaches = () => void | Promise<void>
 type InvalidateDiscoveryCaches = (changes: Readonly<FileChanges>) => boolean
 
 const getChangedPaths = (changes: Readonly<FileChanges>): readonly string[] => {
-  return [
-    ...(changes.changed ?? []),
-    ...(changes.deleted ?? []),
-    ...(changes.renamed ?? []).flat(),
-  ]
+  return [...(changes.changed ?? []), ...(changes.deleted ?? []), ...(changes.renamed ?? []).flat()]
 }
 
 const getFileName = (path: string): string => {
@@ -31,9 +21,7 @@ const getFileName = (path: string): string => {
 const invalidateDiscoveryCaches = (changes: Readonly<FileChanges>): boolean => {
   const changedFileNames = getChangedPaths(changes).map(getFileName)
   const configChanged = changedFileNames.includes('eslint.config.js')
-  const suppressionsChanged = changedFileNames.includes(
-    'eslint-suppressions.json',
-  )
+  const suppressionsChanged = changedFileNames.includes('eslint-suppressions.json')
   if (configChanged) {
     FindEslintConfig.clearCache()
   }
@@ -65,9 +53,7 @@ const updateAllDiagnostics = async (): Promise<unknown> => {
   return executeCommand('GetActiveEditor.updateAllDiagnostics')
 }
 
-const handleFileChanges = async (
-  changes: Readonly<FileChanges>,
-): Promise<void> => {
+const handleFileChanges = async (changes: Readonly<FileChanges>): Promise<void> => {
   await handleFileChangesWithDependencies(
     changes,
     ModuleResolutionWorker.invalidateForFileChanges,

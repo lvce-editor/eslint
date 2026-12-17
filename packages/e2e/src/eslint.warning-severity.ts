@@ -2,23 +2,10 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.warning-severity'
 
-export const test: Test = async ({
-  Command,
-  Editor,
-  expect,
-  FileSystem,
-  Locator,
-  Main,
-  Panel,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main, Panel, Settings }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   const uri = `${tmpDir}/test.js`
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
@@ -40,6 +27,7 @@ export const test: Test = async ({
       uri,
     },
   ])
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', tmpDir)
   await Settings.update({ 'editor.diagnostics': true })
   await Main.openUri(uri)

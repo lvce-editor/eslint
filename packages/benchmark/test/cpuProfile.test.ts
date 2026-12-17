@@ -13,11 +13,5 @@ await test('reads a user timing duration from a Chromium trace', () => {
 })
 
 await test('returns undefined when a user timing measure is incomplete', () => {
-  assert.equal(
-    getUserTimingDuration(
-      '{"name":"eslint-benchmark-lint","ph":"b","ts":1000}',
-      'eslint-benchmark-lint',
-    ),
-    undefined,
-  )
+  assert.equal(getUserTimingDuration('{"name":"eslint-benchmark-lint","ph":"b","ts":1000}', 'eslint-benchmark-lint'), undefined)
 })

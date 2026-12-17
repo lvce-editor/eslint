@@ -13,17 +13,14 @@ export const label = 'ESLint'
 
 export const languageId = 'javascript'
 
-const getErrorPosition = (
-  error: unknown,
-): { columnIndex: number; rowIndex: number } => {
+const getErrorPosition = (error: unknown): { columnIndex: number; rowIndex: number } => {
   if (!error || typeof error !== 'object') {
     return { columnIndex: 0, rowIndex: 0 }
   }
   const location = (error as { loc?: unknown }).loc
   if (!location || typeof location !== 'object') {
     const { message } = error as { message?: unknown }
-    const match =
-      typeof message === 'string' ? /\((\d+):(\d+)\)/.exec(message) : undefined
+    const match = typeof message === 'string' ? /\((\d+):(\d+)\)/.exec(message) : undefined
     if (!match) {
       return { columnIndex: 0, rowIndex: 0 }
     }
@@ -45,10 +42,7 @@ export interface TextDocument {
   readonly uri: string
 }
 
-const provideDiagnosticsWithOptions = async (
-  textDocument: TextDocument,
-  requireConfig: boolean,
-): Promise<readonly Diagnostic[]> => {
+const provideDiagnosticsWithOptions = async (textDocument: TextDocument, requireConfig: boolean): Promise<readonly Diagnostic[]> => {
   LastTextDocument.set(textDocument)
   let configPath: string | null = null
   try {
@@ -56,35 +50,17 @@ const provideDiagnosticsWithOptions = async (
       return []
     }
     const { text } = textDocument
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- text documents come from the extension host API and may have no uri.
     const filePath = textDocument.uri ?? 'file.js'
     configPath = await FindEslintConfig.findEslintConfig(filePath)
     if (requireConfig && !configPath) {
       return []
     }
-    const suppressions = await LoadSuppressions.loadSuppressions(
-      filePath,
-      configPath,
-    )
-    let lintResults = await LintResultCache.restore(
-      text,
-      filePath,
-      configPath,
-      suppressions,
-    )
+    const suppressions = await LoadSuppressions.loadSuppressions(filePath, configPath)
+    let lintResults = await LintResultCache.restore(text, filePath, configPath, suppressions)
     if (lintResults === undefined) {
-      lintResults = await EslintEvaluationWorker.lint(
-        text,
-        filePath,
-        configPath ?? undefined,
-        suppressions,
-      )
-      await LintResultCache.save(
-        text,
-        filePath,
-        configPath,
-        suppressions,
-        lintResults,
-      )
+      lintResults = await EslintEvaluationWorker.lint(text, filePath, configPath ?? undefined, suppressions)
+      await LintResultCache.save(text, filePath, configPath, suppressions, lintResults)
     }
     return lintResults.map((result) => ({
       columnIndex: result.column - 1,
@@ -107,10 +83,7 @@ const provideDiagnosticsWithOptions = async (
         columnIndex,
         endColumnIndex: columnIndex,
         endRowIndex: rowIndex,
-        message: GetEslintErrorMessage.getEslintErrorMessage(
-          message,
-          !!configPath,
-        ),
+        message: GetEslintErrorMessage.getEslintErrorMessage(message, !!configPath),
         rowIndex,
         source: 'eslint',
         type: 'error',
@@ -120,14 +93,10 @@ const provideDiagnosticsWithOptions = async (
   }
 }
 
-export const provideDiagnostics = (
-  textDocument: TextDocument,
-): Promise<readonly Diagnostic[]> => {
+export const provideDiagnostics = (textDocument: TextDocument): Promise<readonly Diagnostic[]> => {
   return provideDiagnosticsWithOptions(textDocument, true)
 }
 
-export const provideDiagnosticsForCommand = (
-  textDocument: TextDocument,
-): Promise<readonly Diagnostic[]> => {
+export const provideDiagnosticsForCommand = (textDocument: TextDocument): Promise<readonly Diagnostic[]> => {
   return provideDiagnosticsWithOptions(textDocument, false)
 }

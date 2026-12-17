@@ -8,9 +8,7 @@ const libraryRule = {
       VariableDeclarator(node) {
         if (node.id.name !== 'libraryValue') return
         const checker = services.program.getTypeChecker()
-        const type = checker.getTypeAtLocation(
-          services.esTreeNodeToTSNodeMap.get(node.init),
-        )
+        const type = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node.init))
         context.report({
           node: node.id,
           message: `Library type: ${checker.typeToString(type)}`,

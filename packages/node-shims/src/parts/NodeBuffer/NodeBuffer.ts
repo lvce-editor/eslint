@@ -33,8 +33,7 @@ export const installNodeBuffer = (): void => {
         if (typeof item === 'string') return new TextEncoder().encode(item)
         return new Uint8Array(0)
       })
-      const total =
-        totalLength || arrays.reduce((sum, array) => sum + array.length, 0)
+      const total = totalLength || arrays.reduce((sum, array) => sum + array.length, 0)
       const result = new Uint8Array(total)
       let offset = 0
       for (const array of arrays) {

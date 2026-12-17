@@ -44,21 +44,14 @@ const toReadableCachePath = (cacheKey: string): string => {
   const separatorIndex = cacheKey.indexOf(':')
   const kind = cacheKey.slice(0, separatorIndex)
   const rawUriPath = cacheKey.slice(separatorIndex + 1)
-  const uriPath =
-    kind === 'module' && rawUriPath.endsWith(':')
-      ? rawUriPath.slice(0, -1)
-      : rawUriPath
-  const readableUriPath = uriPath
-    .replace(/^([a-z][a-z\d+.-]*):\/+/i, '$1/')
-    .replaceAll(/:([a-z][a-z\d+.-]*):\/+/gi, '/$1/')
+  const uriPath = kind === 'module' && rawUriPath.endsWith(':') ? rawUriPath.slice(0, -1) : rawUriPath
+  const readableUriPath = uriPath.replace(/^([a-z][a-z\d+.-]*):\/+/i, '$1/').replaceAll(/:([a-z][a-z\d+.-]*):\/+/gi, '/$1/')
   return `${kind}/${readableUriPath}`
 }
 
-const getGraphCacheKey = (cacheKey: string): string =>
-  `${GraphCacheKeyPrefix}${toReadableCachePath(cacheKey)}`
+const getGraphCacheKey = (cacheKey: string): string => `${GraphCacheKeyPrefix}${toReadableCachePath(cacheKey)}`
 
-const getResultCacheKey = (filePath: string): string =>
-  `${ResultCacheKeyPrefix}${encodeURIComponent(filePath)}`
+const getResultCacheKey = (filePath: string): string => `${ResultCacheKeyPrefix}${encodeURIComponent(filePath)}`
 
 const toPath = (uri: string): string => {
   if (/^file:\/+/.test(uri)) {
@@ -95,10 +88,7 @@ const isCachedFile = (value: unknown): value is CachedFile => {
 }
 
 const isCachedModule = (value: unknown): value is CachedModule => {
-  return (
-    isCachedFile(value) &&
-    typeof (value as Partial<CachedModule>).compiledHash === 'string'
-  )
+  return isCachedFile(value) && typeof (value as Partial<CachedModule>).compiledHash === 'string'
 }
 
 const isCachedModuleGraph = (value: unknown): value is CachedModuleGraph => {
@@ -112,9 +102,8 @@ const isCachedModuleGraph = (value: unknown): value is CachedModuleGraph => {
     Boolean(candidate.deferredFiles) &&
     typeof candidate.deferredFiles === 'object' &&
     !Array.isArray(candidate.deferredFiles) &&
-    Object.values(candidate.deferredFiles).every(
-      (encoding) => encoding === 'utf8' || encoding === 'base64',
-    ) &&
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- validates cached JSON read from storage.
+    Object.values(candidate.deferredFiles).every((encoding) => encoding === 'utf8' || encoding === 'base64') &&
     Array.isArray(candidate.files) &&
     candidate.files.every(isCachedFile) &&
     Array.isArray(candidate.lazyModules) &&
@@ -152,15 +141,11 @@ const isCachedLintResult = (value: unknown): value is CachedLintResult => {
   )
 }
 
-const computeGraphRevision = (
-  cached: Omit<CachedModuleGraph, 'revision'>,
-): Promise<string> => {
+const computeGraphRevision = (cached: Omit<CachedModuleGraph, 'revision'>): Promise<string> => {
   return ComputeTextHash.computeTextHash(JSON.stringify(cached))
 }
 
-const loadGraphRevision = async (
-  cacheKey: string,
-): Promise<string | undefined> => {
+const loadGraphRevision = async (cacheKey: string): Promise<string | undefined> => {
   try {
     const cache = await caches.open(GraphCacheName)
     const response = await cache.match(getGraphCacheKey(cacheKey))
@@ -177,34 +162,23 @@ const loadGraphRevision = async (
     }
     const entries = [...value.modules, ...value.lazyModules, ...value.files]
     const deferredPaths = Object.keys(value.deferredFiles)
-    const hashes = await FileSystem.getFileHashes([
-      ...entries.map((entry) => entry.uri),
-      ...deferredPaths,
-    ])
+    const hashes = await FileSystem.getFileHashes([...entries.map((entry) => entry.uri), ...deferredPaths])
     if (
       hashes.length !== entries.length + deferredPaths.length ||
       hashes.includes(null) ||
-      hashes
-        .slice(0, entries.length)
-        .some((hash, index) => hash !== entries[index].hash)
+      hashes.slice(0, entries.length).some((hash, index) => hash !== entries[index].hash)
     ) {
       return undefined
     }
     // Raw dictionary content is absent from the compiled graph. Its current
     // hashes must still participate in persisted diagnostic invalidation.
-    return deferredPaths.length === 0
-      ? revision
-      : ComputeTextHash.computeTextHash(
-          JSON.stringify([revision, hashes.slice(entries.length)]),
-        )
+    return deferredPaths.length === 0 ? revision : await ComputeTextHash.computeTextHash(JSON.stringify([revision, hashes.slice(entries.length)]))
   } catch {
     return undefined
   }
 }
 
-const getGraphRevision = async (
-  cacheKey: string,
-): Promise<string | undefined> => {
+const getGraphRevision = async (cacheKey: string): Promise<string | undefined> => {
   if (invalidatedGraphCacheKeys.has(cacheKey)) {
     return undefined
   }
@@ -220,10 +194,7 @@ const getGraphRevision = async (
   return value
 }
 
-const getGraphCacheKeys = (
-  filePath: string,
-  configPath: string | null,
-): readonly string[] => {
+const getGraphCacheKeys = (filePath: string, configPath: string | null): readonly string[] => {
   const normalizedFilePath = normalize(filePath)
   const eslintPath = normalize(configPath ?? filePath)
   const keys = [`commonjs-project:${FileSystem.toUri(eslintPath)}`]
@@ -242,9 +213,7 @@ const getFingerprint = async (
   configPath: string | null,
   loadedSuppressions: LoadedSuppressions | undefined,
 ): Promise<string | undefined> => {
-  const revisions = await Promise.all(
-    getGraphCacheKeys(filePath, configPath).map(getGraphRevision),
-  )
+  const revisions = await Promise.all(getGraphCacheKeys(filePath, configPath).map(getGraphRevision))
   if (revisions.includes(undefined)) {
     return undefined
   }
@@ -270,18 +239,14 @@ export const clearCache = (): void => {
   invalidatedGraphCacheKeys.clear()
 }
 
-export const invalidateGraphCacheKeys = (
-  cacheKeys: readonly string[],
-): void => {
+export const invalidateGraphCacheKeys = (cacheKeys: readonly string[]): void => {
   for (const cacheKey of cacheKeys) {
     graphRevisions.delete(cacheKey)
     invalidatedGraphCacheKeys.add(cacheKey)
   }
 }
 
-export const clearInvalidatedGraphCacheKeys = (
-  cacheKeys: readonly string[],
-): void => {
+export const clearInvalidatedGraphCacheKeys = (cacheKeys: readonly string[]): void => {
   for (const cacheKey of cacheKeys) {
     invalidatedGraphCacheKeys.delete(cacheKey)
   }
@@ -294,12 +259,7 @@ export const restore = async (
   loadedSuppressions?: LoadedSuppressions,
 ): Promise<readonly LintResult[] | undefined> => {
   try {
-    const fingerprint = await getFingerprint(
-      text,
-      filePath,
-      configPath,
-      loadedSuppressions,
-    )
+    const fingerprint = await getFingerprint(text, filePath, configPath, loadedSuppressions)
     if (!fingerprint) {
       return undefined
     }
@@ -309,9 +269,7 @@ export const restore = async (
       return undefined
     }
     const value: unknown = await CacheResponse.readJson(response)
-    return isCachedLintResult(value) && value.fingerprint === fingerprint
-      ? value.results
-      : undefined
+    return isCachedLintResult(value) && value.fingerprint === fingerprint ? value.results : undefined
   } catch {
     return undefined
   }
@@ -325,12 +283,7 @@ export const save = async (
   results: readonly LintResult[],
 ): Promise<void> => {
   try {
-    const fingerprint = await getFingerprint(
-      text,
-      filePath,
-      configPath,
-      loadedSuppressions,
-    )
+    const fingerprint = await getFingerprint(text, filePath, configPath, loadedSuppressions)
     if (!fingerprint) {
       return
     }

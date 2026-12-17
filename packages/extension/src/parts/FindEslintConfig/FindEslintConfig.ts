@@ -10,10 +10,7 @@ export interface ConfigDiscoveryTrace {
   readonly durationMs: number
 }
 
-const findEslintConfigUncached = async (
-  startDirectory: string,
-  directories?: string[],
-): Promise<string | null> => {
+const findEslintConfigUncached = async (startDirectory: string, directories?: string[]): Promise<string | null> => {
   let currentDir = startDirectory
   // Search up the directory tree
   const maxDepth = 10
@@ -23,9 +20,7 @@ const findEslintConfigUncached = async (
     try {
       directories?.push(currentDir)
       const entries = await FileSystem.readDirWithFileTypes(currentDir)
-      const hasConfigFile = entries.some(
-        (entry) => entry.isFile && entry.name === configFileName,
-      )
+      const hasConfigFile = entries.some((entry) => entry.isFile && entry.name === configFileName)
 
       if (hasConfigFile) {
         return `${currentDir}/${configFileName}`
@@ -58,26 +53,14 @@ const getStartDirectory = (filePath: string): string => {
   return pathParts.join('/') || '/'
 }
 
-export function findEslintConfig(
-  filePath: string,
-  captureStats: true,
-): Promise<ConfigDiscoveryTrace>
-export function findEslintConfig(
-  filePath: string,
-  captureStats?: false,
-): Promise<string | null>
-export async function findEslintConfig(
-  filePath: string,
-  captureStats = false,
-): Promise<string | null | ConfigDiscoveryTrace> {
+export function findEslintConfig(filePath: string, captureStats: true): Promise<ConfigDiscoveryTrace>
+export function findEslintConfig(filePath: string, captureStats?: false): Promise<string | null>
+export async function findEslintConfig(filePath: string, captureStats = false): Promise<string | null | ConfigDiscoveryTrace> {
   const startDirectory = getStartDirectory(filePath)
   if (captureStats) {
     const directories: string[] = []
     const startTime = performance.now()
-    const configPath = await findEslintConfigUncached(
-      startDirectory,
-      directories,
-    )
+    const configPath = await findEslintConfigUncached(startDirectory, directories)
     return {
       configPath,
       directories,

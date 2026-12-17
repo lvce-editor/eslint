@@ -37,21 +37,15 @@ export const createNodePath = (): NodePath => {
     isAbsolute: (path) => path.startsWith('/'),
     join: (...paths) => paths.filter(Boolean).join('/').replaceAll(/\/+/g, '/'),
     normalize: (path) => {
-      return path
-        .replaceAll(/\/+/g, '/')
-        .replaceAll('/./', '/')
-        .replace(/\/\.$/, '')
+      return path.replaceAll(/\/+/g, '/').replaceAll('/./', '/').replace(/\/\.$/, '')
     },
     posix: null,
     relative: (from, to) => {
       if (from === to) return ''
       const fromParts = from.split('/').filter(Boolean)
       const toParts = to.split('/').filter(Boolean)
-      const firstDifference = fromParts.findIndex(
-        (part, index) => part !== toParts[index],
-      )
-      const commonLength =
-        firstDifference === -1 ? fromParts.length : firstDifference
+      const firstDifference = fromParts.findIndex((part, index) => part !== toParts[index])
+      const commonLength = firstDifference === -1 ? fromParts.length : firstDifference
       const upLevels = fromParts.length - commonLength
       const downPath = toParts.slice(commonLength).join('/')
       return '../'.repeat(upLevels) + downPath

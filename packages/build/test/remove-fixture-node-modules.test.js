@@ -6,9 +6,7 @@ import { test } from 'node:test'
 import { removeFixtureNodeModules } from '../src/remove-fixture-node-modules.js'
 
 test('removes generated fixture node_modules links', async () => {
-  const temporaryDirectory = await mkdtemp(
-    join(tmpdir(), 'eslint-build-fixtures-'),
-  )
+  const temporaryDirectory = await mkdtemp(join(tmpdir(), 'eslint-build-fixtures-'))
   try {
     const fixturesPath = join(temporaryDirectory, 'fixtures')
     const fixturePath = join(fixturesPath, 'fixture')

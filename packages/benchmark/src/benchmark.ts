@@ -14,9 +14,7 @@ const root = resolve(import.meta.dirname, '../../..')
 
 // cspell:ignore backgrounding domcontentloaded
 
-const ignoreError = async (
-  operation: () => Promise<unknown>,
-): Promise<void> => {
+const ignoreError = async (operation: () => Promise<unknown>): Promise<void> => {
   try {
     await operation()
   } catch {
@@ -24,10 +22,7 @@ const ignoreError = async (
   }
 }
 
-const validateMemoryBudget = async (
-  heapSummary: HeapSummary | undefined,
-  memoryBudgetPath: string,
-): Promise<void> => {
+const validateMemoryBudget = async (heapSummary: HeapSummary | undefined, memoryBudgetPath: string): Promise<void> => {
   if (!heapSummary || !memoryBudgetPath) {
     return
   }
@@ -36,18 +31,14 @@ const validateMemoryBudget = async (
   process.stdout.write('ESLint memory budget passed\n')
 }
 
-export const runBenchmark = async (
-  options: BenchmarkOptions,
-): Promise<void> => {
+export const runBenchmark = async (options: BenchmarkOptions): Promise<void> => {
   const output = resolve(options.output)
   const profilePath = join(output, 'cpu-profile.json')
   await mkdir(output, { recursive: true })
   await mkdir(join(root, '.tmp'), { recursive: true })
 
   const repository = await prepareRepository(options.repo)
-  const testDirectory = await mkdtemp(
-    join(root, '.tmp', 'eslint-benchmark-test-'),
-  )
+  const testDirectory = await mkdtemp(join(root, '.tmp', 'eslint-benchmark-test-'))
   let browser: Browser | undefined
   let cdp: CDPSession | undefined
   let server: RunningServer | undefined
@@ -58,19 +49,14 @@ export const runBenchmark = async (
     await createBenchmarkTest(testDirectory, repository.path, filePath)
 
     browser = await chromium.launch({
-      args: [
-        '--disable-background-timer-throttling',
-        '--disable-renderer-backgrounding',
-      ],
+      args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
       headless: !options.headed,
     })
     cdp = await browser.newBrowserCDPSession()
 
     server = await startServer({
       extensionPath: options.extension || join(root, 'packages', 'extension'),
-      serverPath: fileURLToPath(
-        import.meta.resolve('@lvce-editor/server/bin/server.js'),
-      ),
+      serverPath: fileURLToPath(import.meta.resolve('@lvce-editor/server/bin/server.js')),
       testPath: testDirectory,
       timeout: options.timeout,
       workspace: repository.path,
@@ -99,10 +85,7 @@ export const runBenchmark = async (
       })
       const warmupState = await warmupOverlay.getAttribute('data-state')
       if (warmupState !== 'pass') {
-        throw new Error(
-          (await warmupOverlay.textContent()) ||
-            `Benchmark warmup finished with unexpected state ${warmupState}`,
-        )
+        throw new Error((await warmupOverlay.textContent()) || `Benchmark warmup finished with unexpected state ${warmupState}`)
       }
       warmupDurationMs = performance.now() - warmupStartedAt
     }
@@ -127,19 +110,13 @@ export const runBenchmark = async (
     const state = await overlay.getAttribute('data-state')
     const error = (await overlay.textContent()) || ''
     if (state !== 'pass') {
-      throw new Error(
-        error || `Benchmark finished with unexpected state ${state}`,
-      )
+      throw new Error(error || `Benchmark finished with unexpected state ${state}`)
     }
 
     const lintDurationMs = await stopCpuProfile(cdp, profilePath)
     profiling = false
     const heapSummary = options.heap
-      ? await captureHeapSnapshot(
-          cdp,
-          join(output, 'heap.heapsnapshot'),
-          join(output, 'heap-summary.json'),
-        )
+      ? await captureHeapSnapshot(cdp, join(output, 'heap.heapsnapshot'), join(output, 'heap-summary.json'))
       : undefined
     const metadata = {
       browserErrors,
@@ -157,27 +134,16 @@ export const runBenchmark = async (
       url: benchmarkUrl.href,
       warmupDurationMs,
     }
-    await writeFile(
-      join(output, 'benchmark.json'),
-      `${JSON.stringify(metadata, undefined, 2)}\n`,
-    )
+    await writeFile(join(output, 'benchmark.json'), `${JSON.stringify(metadata, undefined, 2)}\n`)
     await validateMemoryBudget(heapSummary, options.memoryBudget)
-    process.stdout.write(
-      `ESLint benchmark completed in ${(durationMs / 1000).toFixed(2)}s\n`,
-    )
+    process.stdout.write(`ESLint benchmark completed in ${(durationMs / 1000).toFixed(2)}s\n`)
     if (lintDurationMs !== undefined) {
-      process.stdout.write(
-        `ESLint lint completed in ${lintDurationMs.toFixed(2)}ms\n`,
-      )
+      process.stdout.write(`ESLint lint completed in ${lintDurationMs.toFixed(2)}ms\n`)
     }
     if (warmupDurationMs !== undefined) {
-      process.stdout.write(
-        `ESLint benchmark warmup completed in ${(warmupDurationMs / 1000).toFixed(2)}s\n`,
-      )
+      process.stdout.write(`ESLint benchmark warmup completed in ${(warmupDurationMs / 1000).toFixed(2)}s\n`)
     }
-    process.stdout.write(
-      `Wrote results to ${relative(process.cwd(), output) || output}\n`,
-    )
+    process.stdout.write(`Wrote results to ${relative(process.cwd(), output) || output}\n`)
   } finally {
     if (cdp && profiling) {
       const activeCdp = cdp

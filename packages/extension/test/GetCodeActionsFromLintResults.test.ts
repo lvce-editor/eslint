@@ -13,18 +13,8 @@ const createResult = (overrides: Partial<LintResult> = {}): LintResult => ({
   ...overrides,
 })
 
-const getActions = (
-  text: string,
-  results: readonly LintResult[] = [createResult()],
-  offset = 15,
-  languageId = 'javascript',
-) => {
-  return GetCodeActionsFromLintResults.getCodeActionsFromLintResults(
-    results,
-    offset,
-    text,
-    languageId,
-  )
+const getActions = (text: string, results: readonly LintResult[] = [createResult()], offset = 15, languageId = 'javascript') => {
+  return GetCodeActionsFromLintResults.getCodeActionsFromLintResults(results, offset, text, languageId)
 }
 
 test('returns fix and disable actions for a fixable problem', () => {
@@ -185,8 +175,7 @@ test('preserves indentation for a line directive', () => {
 })
 
 test('merges with an existing line disable-next-line directive', () => {
-  const text =
-    "// eslint-disable-next-line no-debugger\ndebugger; console.log('test')"
+  const text = "// eslint-disable-next-line no-debugger\ndebugger; console.log('test')"
   const result = createResult({
     column: 11,
     endColumn: 22,
@@ -210,8 +199,7 @@ test('merges with an existing line disable-next-line directive', () => {
 })
 
 test('merges before the closing tag of an existing block directive', () => {
-  const text =
-    "/* eslint-disable-next-line no-debugger */\ndebugger; console.log('test')"
+  const text = "/* eslint-disable-next-line no-debugger */\ndebugger; console.log('test')"
   const result = createResult({
     column: 11,
     endColumn: 22,
@@ -288,12 +276,8 @@ test('preserves CRLF line endings', () => {
   })
   const actions = getActions(text, [result], text.indexOf('console'))
 
-  expect(actions[0].edits[0].inserted).toBe(
-    '// eslint-disable-next-line no-console\r\n',
-  )
-  expect(actions[1].edits[0].inserted).toBe(
-    '/* eslint-disable no-console */\r\n',
-  )
+  expect(actions[0].edits[0].inserted).toBe('// eslint-disable-next-line no-console\r\n')
+  expect(actions[1].edits[0].inserted).toBe('/* eslint-disable no-console */\r\n')
 })
 
 test('uses yaml comments', () => {
@@ -305,12 +289,8 @@ test('uses yaml comments', () => {
   })
   const actions = getActions(text, [result], 1, 'yaml')
 
-  expect(actions[0].edits[0].inserted).toBe(
-    '# eslint-disable-next-line yml/no-empty-document\n',
-  )
-  expect(actions[1].edits[0].inserted).toBe(
-    '# eslint-disable yml/no-empty-document\n',
-  )
+  expect(actions[0].edits[0].inserted).toBe('# eslint-disable-next-line yml/no-empty-document\n')
+  expect(actions[1].edits[0].inserted).toBe('# eslint-disable yml/no-empty-document\n')
 })
 
 test('uses block comments for css', () => {
@@ -322,12 +302,8 @@ test('uses block comments for css', () => {
   })
   const actions = getActions(text, [result], 25, 'css')
 
-  expect(actions[0].edits[0].inserted).toBe(
-    '/* eslint-disable-next-line css/no-important */\n',
-  )
-  expect(actions[1].edits[0].inserted).toBe(
-    '/* eslint-disable css/no-important */\n',
-  )
+  expect(actions[0].edits[0].inserted).toBe('/* eslint-disable-next-line css/no-important */\n')
+  expect(actions[1].edits[0].inserted).toBe('/* eslint-disable css/no-important */\n')
 })
 
 test('does not return disable actions for parsing errors', () => {
@@ -362,12 +338,7 @@ test('keeps disable scopes distinguishable before a long rule name', () => {
   const ruleId = '@typescript-eslint/prefer-readonly-parameter-types'
   const actions = getActions('const value = "test"', [createResult({ ruleId })])
 
-  expect(actions.map((action) => action.name)).toEqual([
-    `Disable for this line: ${ruleId}`,
-    `Disable for the entire file: ${ruleId}`,
-  ])
-  expect(actions[0].edits[0].inserted).toBe(
-    `// eslint-disable-next-line ${ruleId}\n`,
-  )
+  expect(actions.map((action) => action.name)).toEqual([`Disable for this line: ${ruleId}`, `Disable for the entire file: ${ruleId}`])
+  expect(actions[0].edits[0].inserted).toBe(`// eslint-disable-next-line ${ruleId}\n`)
   expect(actions[1].edits[0].inserted).toBe(`/* eslint-disable ${ruleId} */\n`)
 })

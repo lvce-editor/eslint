@@ -8,11 +8,7 @@ export const skip = 1
 export const test: Test = async ({ Command, FileSystem, Main }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   await FileSystem.setFiles([
@@ -40,6 +36,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     { content: `{"main":"index.js"}`, uri: `${pluginDir}/package.json` },
     { content: 'const foo = 1', uri: `${tmpDir}/test.js` },
   ])
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', tmpDir)
   await Main.openUri(`${tmpDir}/test.js`)
 

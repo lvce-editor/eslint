@@ -4,11 +4,16 @@ import * as Path from '../Path/Path.ts'
 type LintMessage = ReturnType<Linter['verify']>[number]
 
 interface Suppressions {
-  readonly [filePath: string]: {
-    readonly [ruleId: string]: {
-      readonly count: number
-    }
-  }
+  // Loaded from the suppressions JSON file, so lookups can miss.
+  readonly [filePath: string]:
+    | {
+        readonly [ruleId: string]:
+          | {
+              readonly count: number
+            }
+          | undefined
+      }
+    | undefined
 }
 
 export interface LoadedSuppressions {
@@ -16,9 +21,7 @@ export interface LoadedSuppressions {
   readonly suppressions: Suppressions
 }
 
-const countErrorViolationsByRule = (
-  messages: readonly LintMessage[],
-): Readonly<Record<string, number>> => {
+const countErrorViolationsByRule = (messages: readonly LintMessage[]): Readonly<Record<string, number>> => {
   const counts: Record<string, number> = Object.create(null)
   for (const message of messages) {
     if (message.severity !== 2 || !message.ruleId) {
@@ -47,17 +50,12 @@ export const applySuppressions = (
   const suppressedRules = new Set<string>()
   for (const [ruleId, violationsCount] of Object.entries(violationCounts)) {
     const suppressionsCount = fileSuppressions[ruleId]?.count
-    if (
-      typeof suppressionsCount === 'number' &&
-      violationsCount <= suppressionsCount
-    ) {
+    if (typeof suppressionsCount === 'number' && violationsCount <= suppressionsCount) {
       suppressedRules.add(ruleId)
     }
   }
   if (suppressedRules.size === 0) {
     return messages
   }
-  return messages.filter(
-    (message) => !message.ruleId || !suppressedRules.has(message.ruleId),
-  )
+  return messages.filter((message) => !message.ruleId || !suppressedRules.has(message.ruleId))
 }

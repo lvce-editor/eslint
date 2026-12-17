@@ -62,22 +62,14 @@ type FileSystem = {
   readonly directoryExists: (path: string) => boolean
   readonly entries: (path: string) => { files: string[]; directories: string[] }
   readonly addFile: (path: string, source: string) => void
-  readonly addDirectory: (
-    path: string,
-    entries: readonly DirectoryEntry[],
-  ) => void
+  readonly addDirectory: (path: string, entries: readonly DirectoryEntry[]) => void
 }
 
-export type ReadFiles = (
-  requests: readonly Request[],
-) => Promise<readonly FileResult[]>
+export type ReadFiles = (requests: readonly Request[]) => Promise<readonly FileResult[]>
 
-export const readFiles: ReadFiles = (requests) =>
-  Rpc.invoke('ModuleResolution.readTypeScriptFiles', requests)
+export const readFiles: ReadFiles = (requests) => Rpc.invoke('ModuleResolution.readTypeScriptFiles', requests)
 
-const getConfiguredProjects = (
-  project: ParserOptions['project'],
-): readonly string[] => {
+const getConfiguredProjects = (project: ParserOptions['project']): readonly string[] => {
   if (typeof project === 'string') return [project]
   return Array.isArray(project) ? project : []
 }
@@ -90,55 +82,31 @@ const addConfiguredProjectPaths = (
   absolute: (path: string) => string,
 ): void => {
   const configured = getConfiguredProjects(parserOptions.project)
-  const excluded = [
-    '**/node_modules/**',
-    ...configured
-      .filter((value) => value.startsWith('!'))
-      .map((value) => value.slice(1)),
-  ]
+  const excluded = ['**/node_modules/**', ...configured.filter((value) => value.startsWith('!')).map((value) => value.slice(1))]
   const included = configured.filter((value) => !value.startsWith('!'))
   for (const value of included) {
-    const matches = /[?*]/.test(value)
-      ? host.readDirectory(root, ['.json'], excluded, [value])
-      : [absolute(value)]
+    const matches = /[?*]/.test(value) ? host.readDirectory(root, ['.json'], excluded, [value]) : [absolute(value)]
     for (const path of matches) paths.add(path)
   }
 }
 
-const getProjectPaths = (
-  ts: TypeScriptCompiler,
-  parserOptions: ParserOptions,
-  filePath: string,
-  root: string,
-  host: HydrationHost,
-): Set<string> => {
+const getProjectPaths = (ts: TypeScriptCompiler, parserOptions: ParserOptions, filePath: string, root: string, host: HydrationHost): Set<string> => {
   const paths = new Set<string>()
   const absolute = (path: string): string => {
     const normalized = path.replaceAll('\\', '/')
-    return normalized.startsWith('/') || /^[a-z]:\//i.test(normalized)
-      ? Path.normalize(normalized)
-      : Path.join(root, normalized)
+    return normalized.startsWith('/') || /^[a-z]:\//i.test(normalized) ? Path.normalize(normalized) : Path.join(root, normalized)
   }
   if (parserOptions.projectService || parserOptions.project === true) {
-    const project = ts.findConfigFile(Path.dirname(filePath), (path) =>
-      host.fileExists(path),
-    )
+    const project = ts.findConfigFile(Path.dirname(filePath), (path) => host.fileExists(path))
     if (project) paths.add(project)
     else if (parserOptions.projectService)
       paths.add(
-        absolute(
-          (typeof parserOptions.projectService === 'object'
-            ? parserOptions.projectService.defaultProject
-            : undefined) ?? 'tsconfig.json',
-        ),
+        absolute((typeof parserOptions.projectService === 'object' ? parserOptions.projectService.defaultProject : undefined) ?? 'tsconfig.json'),
       )
   }
   if (parserOptions.projectService) {
     const service = parserOptions.projectService
-    if (
-      typeof service === 'object' &&
-      (service.defaultProject || service.allowDefaultProject?.length)
-    ) {
+    if (typeof service === 'object' && (service.defaultProject || service.allowDefaultProject?.length)) {
       paths.add(absolute(service.defaultProject ?? 'tsconfig.json'))
     }
     return paths
@@ -164,8 +132,7 @@ const parseProjects = (
     projects.push(parsed)
     if (!projectService) return
     const references = parsed.projectReferences ?? []
-    for (const reference of references)
-      visit(ts.resolveProjectReferencePath(reference))
+    for (const reference of references) visit(ts.resolveProjectReferencePath(reference))
   }
   for (const path of paths) visit(path)
   if (projectService && projects.length === 0)
@@ -176,48 +143,24 @@ const parseProjects = (
   return projects
 }
 
-const probeProgram = (
-  ts: TypeScriptCompiler,
-  project: Project,
-  host: HydrationHost,
-  compilerPath: string,
-  text: string,
-  filePath: string,
-): void => {
+const probeProgram = (ts: TypeScriptCompiler, project: Project, host: HydrationHost, compilerPath: string, text: string, filePath: string): void => {
   const compilerOptions = project.options
   const compilerHost = ts.createCompilerHost(compilerOptions)
   Object.assign(compilerHost, host, {
-    getDefaultLibFileName: () =>
-      Path.join(
-        Path.dirname(compilerPath),
-        ts.getDefaultLibFileName(compilerOptions),
-      ),
+    getDefaultLibFileName: () => Path.join(Path.dirname(compilerPath), ts.getDefaultLibFileName(compilerOptions)),
     getDefaultLibLocation: () => Path.dirname(compilerPath),
     getDirectories: (path: string) => host.entries(path).directories,
-    getSourceFile: (
-      path: string,
-      languageVersion: Parameters<ts.CompilerHost['getSourceFile']>[1],
-    ) => {
+    getSourceFile: (path: string, languageVersion: Parameters<ts.CompilerHost['getSourceFile']>[1]) => {
       const source = path === filePath ? text : host.readFile(path)
-      return source === undefined
-        ? undefined
-        : ts.createSourceFile(path, source, languageVersion)
+      return source === undefined ? undefined : ts.createSourceFile(path, source, languageVersion)
     },
     realpath: (path: string) => path,
     useCaseSensitiveFileNames: () => true,
   })
-  ts.createProgram(
-    [...new Set([filePath, ...project.fileNames])],
-    compilerOptions,
-    compilerHost,
-  )
+  ts.createProgram([...new Set([filePath, ...project.fileNames])], compilerOptions, compilerHost)
 }
 
-const createHydration = (
-  ts: TypeScriptCompiler,
-  fs: FileSystem,
-  root: string,
-) => {
+const createHydration = (ts: TypeScriptCompiler, fs: FileSystem, root: string) => {
   const completed = new Set<string>()
   const stats = new Map<string, { isFile: boolean; isDirectory: boolean }>()
   const staged = new Map<string, string>()
@@ -252,18 +195,7 @@ const createHydration = (
       excludes?: readonly string[],
       includes?: readonly string[],
       depth?: number,
-    ): string[] =>
-      ts.matchFiles(
-        path,
-        extensions,
-        excludes,
-        includes,
-        true,
-        root,
-        depth,
-        entries,
-        (value: string) => value,
-      ),
+    ): string[] => ts.matchFiles(path, extensions, excludes, includes, true, root, depth, entries, (value: string) => value),
     readFile: (path: string): string | undefined => {
       const source = staged.get(path) ?? fs.readFile(path)
       if (source !== undefined) {
@@ -308,8 +240,7 @@ const createHydration = (
         })
         if (typeof result.content === 'string') {
           totalBytes += result.content.length
-          if (totalBytes > 64 * 1024 * 1024)
-            throw new Error('TypeScript files exceed the 64 MB file limit')
+          if (totalBytes > 64 * 1024 * 1024) throw new Error('TypeScript files exceed the 64 MB file limit')
           staged.set(result.path, result.content)
         }
         if (result.entries) fs.addDirectory(result.path, result.entries)
@@ -330,37 +261,17 @@ export const prepareTypeScriptLibraries = async (
   parserOptions: ParserOptions,
   load: ReadFiles = readFiles,
 ): Promise<void> => {
-  if (!parserOptions?.project && !parserOptions?.projectService) return
+  if (!parserOptions.project && !parserOptions.projectService) return
   if (parserOptions.programs?.length && !parserOptions.projectService) return
   const root = Path.normalize(parserOptions.tsconfigRootDir ?? baseDirectory)
   const documentPath = Path.normalize(filePath)
   const hydration = createHydration(ts, fs, root)
   for (let pass = 0; pass < 128; pass++) {
     hydration.begin()
-    const paths = getProjectPaths(
-      ts,
-      parserOptions,
-      documentPath,
-      root,
-      hydration.host,
-    )
-    const projects = parseProjects(
-      ts,
-      paths,
-      hydration.host,
-      parserOptions.projectService,
-      documentPath,
-    )
+    const paths = getProjectPaths(ts, parserOptions, documentPath, root, hydration.host)
+    const projects = parseProjects(ts, paths, hydration.host, parserOptions.projectService, documentPath)
     if (!hydration.pending()) {
-      for (const project of projects)
-        probeProgram(
-          ts,
-          project,
-          hydration.host,
-          compilerPath,
-          text,
-          documentPath,
-        )
+      for (const project of projects) probeProgram(ts, project, hydration.host, compilerPath, text, documentPath)
     }
     if (!hydration.pending()) {
       hydration.commit()

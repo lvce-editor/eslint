@@ -39,20 +39,7 @@ modules['node:worker_threads'] = createNodeWorkerThreads()
 installNodeBuffer()
 installNodeProcess()
 
-for (const name of [
-  'assert',
-  'crypto',
-  'events',
-  'fs',
-  'module',
-  'os',
-  'path',
-  'stream',
-  'tty',
-  'url',
-  'util',
-  'worker_threads',
-]) {
+for (const name of ['assert', 'crypto', 'events', 'fs', 'module', 'os', 'path', 'stream', 'tty', 'url', 'util', 'worker_threads']) {
   modules[name] = modules[`node:${name}`]
 }
 

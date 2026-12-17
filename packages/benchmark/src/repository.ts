@@ -22,9 +22,7 @@ const fileExists = async (path: string): Promise<boolean> => {
   }
 }
 
-export const prepareRepository = async (
-  source: string,
-): Promise<PreparedRepository> => {
+export const prepareRepository = async (source: string): Promise<PreparedRepository> => {
   if (await isLocalDirectory(source)) {
     return {
       cleanup: async () => {},
@@ -37,13 +35,7 @@ export const prepareRepository = async (
   const repositoryPath = join(temporaryRoot, 'repository')
   try {
     process.stdout.write(`Cloning ${source}\n`)
-    await runProcess('git', [
-      'clone',
-      '--depth=1',
-      '--single-branch',
-      source,
-      repositoryPath,
-    ])
+    await runProcess('git', ['clone', '--depth=1', '--single-branch', source, repositoryPath])
     if (await fileExists(join(repositoryPath, 'package-lock.json'))) {
       process.stdout.write('Installing benchmark repository dependencies\n')
       await runProcess('npm', ['ci'], repositoryPath)
@@ -59,20 +51,13 @@ export const prepareRepository = async (
   }
 }
 
-export const resolveBenchmarkFile = async (
-  repositoryPath: string,
-  file: string,
-): Promise<string> => {
+export const resolveBenchmarkFile = async (repositoryPath: string, file: string): Promise<string> => {
   if (isAbsolute(file)) {
     throw new Error('--file must be relative to the repository root')
   }
   const filePath = resolve(repositoryPath, file)
   const relativePath = relative(repositoryPath, filePath)
-  if (
-    !relativePath ||
-    relativePath.startsWith('..') ||
-    isAbsolute(relativePath)
-  ) {
+  if (!relativePath || relativePath.startsWith('..') || isAbsolute(relativePath)) {
     throw new Error('--file must resolve to a file inside the repository')
   }
   let fileStat

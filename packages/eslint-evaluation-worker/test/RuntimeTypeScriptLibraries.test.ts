@@ -66,21 +66,16 @@ test.each([
     const available: Record<string, string> = {
       [`${prefix}src/file.ts`]: 'const libraryValue = document.title',
       [`${prefix}src/second.ts`]: '/// <reference lib="dom" />',
-      [`${prefix}tsconfig.json`]:
-        '{"compilerOptions":{"lib":["es5"],"types":[]},"include":["src/**/*.ts"]}',
+      [`${prefix}tsconfig.json`]: '{"compilerOptions":{"lib":["es5"],"types":[]},"include":["src/**/*.ts"]}',
     }
     if (custom) {
-      available[`${prefix}tsconfig.json`] =
-        '{"compilerOptions":{"lib":["es5","dom"],"libReplacement":true,"types":[]},"include":["src/**/*.ts"]}'
-      available[`${prefix}node_modules/@typescript/lib-dom/package.json`] =
-        '{"name":"@typescript/lib-dom","types":"index.d.ts"}'
+      available[`${prefix}tsconfig.json`] = '{"compilerOptions":{"lib":["es5","dom"],"libReplacement":true,"types":[]},"include":["src/**/*.ts"]}'
+      available[`${prefix}node_modules/@typescript/lib-dom/package.json`] = '{"name":"@typescript/lib-dom","types":"index.d.ts"}'
       available[`${prefix}node_modules/@typescript/lib-dom/index.d.ts`] =
         'declare const document: { title: string }; interface CustomDocument { custom: true }'
     }
     for (const name of readdirSync(libraryDirectory)) {
-      if (/^lib.*\.d\.ts$/.test(name))
-        available[`${prefix}node_modules/typescript/lib/${name}`] =
-          readFileSync(join(libraryDirectory, name), 'utf8')
+      if (/^lib.*\.d\.ts$/.test(name)) available[`${prefix}node_modules/typescript/lib/${name}`] = readFileSync(join(libraryDirectory, name), 'utf8')
     }
     const requests: string[] = []
     const rpc = {
@@ -91,9 +86,7 @@ test.each([
           requests.push(path)
           const isFile = Object.hasOwn(available, path)
           const directoryPrefix = `${path.replace(/\/$/, '')}/`
-          const children = Object.keys(available).filter((file) =>
-            file.startsWith(directoryPrefix),
-          )
+          const children = Object.keys(available).filter((file) => file.startsWith(directoryPrefix))
           const entries = new Map<string, unknown>()
           for (const file of children) {
             const relative = file.slice(directoryPrefix.length)
@@ -136,57 +129,38 @@ test.each([
       const sourceFile = program.getSourceFile(`${virtualRoot}/src/file.ts`)!
       const statement = sourceFile.statements[0] as ts.VariableStatement
       const node = statement.declarationList.declarations[0].initializer!
-      expect(
-        program
-          .getTypeChecker()
-          .typeToString(program.getTypeChecker().getTypeAtLocation(node)),
-      ).toBe('string')
+      expect(program.getTypeChecker().typeToString(program.getTypeChecker().getTypeAtLocation(node))).toBe('string')
     }
-    await graph.prepareTypeScriptLibraries!(
-      available[`${prefix}src/file.ts`],
-      filePath,
-      baseDirectory,
-      { project, tsconfigRootDir: baseDirectory },
-    )
+    await graph.prepareTypeScriptLibraries!(available[`${prefix}src/file.ts`], filePath, baseDirectory, { project, tsconfigRootDir: baseDirectory })
     expect(requests).toContain(`${prefix}src/second.ts`)
     const inspection = `${prefix}inspection.js`
     const result = runtime.evaluate({
       entry: inspection,
       id: 'inspect-uri-typescript',
       modules: {
-        [inspection]:
-          `const ts = require('typescript'); const fs = require('fs');
+        [inspection]: `const ts = require('typescript'); const fs = require('fs');
       const config = ts.getParsedCommandLineOfConfigFile('/workspace/tsconfig.json', {}, ts.sys);
       const program = ts.createProgram(config.fileNames, config.options);
       const node = program.getSourceFile('/workspace/src/file.ts').statements[0].declarationList.declarations[0].initializer;
       module.exports = { type: program.getTypeChecker().typeToString(program.getTypeChecker().getTypeAtLocation(node)), dom: (() => { try { fs.readFileSync('/workspace/node_modules/typescript/lib/lib.dom.d.ts'); return true } catch { return false } })(), worker: fs.existsSync('/workspace/node_modules/typescript/lib/lib.webworker.d.ts') }`.replaceAll(
-            '/workspace',
-            () => virtualRoot,
-          ),
+          '/workspace',
+          () => virtualRoot,
+        ),
       },
       resolutions: { [`${inspection}\0typescript`]: compiler },
     }).exports
     expect(result).toEqual({ dom: !custom, type: 'string', worker: false })
-    if (custom)
-      expect(requests).toContain(
-        `${prefix}node_modules/@typescript/lib-dom/index.d.ts`,
-      )
+    if (custom) expect(requests).toContain(`${prefix}node_modules/@typescript/lib-dom/index.d.ts`)
     const initialRequests = requests.length
-    await graph.prepareTypeScriptLibraries!(
-      available[`${prefix}src/file.ts`].replace('libraryValue', 'renamedValue'),
-      filePath,
-      baseDirectory,
-      { project, tsconfigRootDir: baseDirectory },
-    )
+    await graph.prepareTypeScriptLibraries!(available[`${prefix}src/file.ts`].replace('libraryValue', 'renamedValue'), filePath, baseDirectory, {
+      project,
+      tsconfigRootDir: baseDirectory,
+    })
     expect(requests).toHaveLength(initialRequests)
-    await graph.prepareTypeScriptLibraries!(
-      '/// <reference lib="webworker" />\n' + available[`${prefix}src/file.ts`],
-      filePath,
-      baseDirectory,
-      { project, tsconfigRootDir: baseDirectory },
-    )
-    expect(requests).toContain(
-      `${prefix}node_modules/typescript/lib/lib.webworker.d.ts`,
-    )
+    await graph.prepareTypeScriptLibraries!('/// <reference lib="webworker" />\n' + available[`${prefix}src/file.ts`], filePath, baseDirectory, {
+      project,
+      tsconfigRootDir: baseDirectory,
+    })
+    expect(requests).toContain(`${prefix}node_modules/typescript/lib/lib.webworker.d.ts`)
   },
 )

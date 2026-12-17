@@ -2,22 +2,10 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.performance-trace-quick-pick'
 
-export const test: Test = async ({
-  Command,
-  Editor,
-  expect,
-  FileSystem,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main, Settings }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   await FileSystem.setFiles([
@@ -35,6 +23,7 @@ export const test: Test = async ({
     },
     { content: 'debugger', uri: `${tmpDir}/test.js` },
   ])
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', tmpDir)
   await Settings.update({ 'editor.diagnostics': true })
   const uri = `${tmpDir}/test.js`
@@ -52,9 +41,7 @@ export const test: Test = async ({
   ])
 
   // Quick Pick executes extension commands without an editor-context argument.
-  const trace = (await Command.executeExtensionCommand(
-    'eslint.showPerformanceTrace',
-  )) as PerformanceTrace
+  const trace = (await Command.executeExtensionCommand('eslint.showPerformanceTrace')) as PerformanceTrace
 
   if (trace.error) {
     throw new Error(`Unexpected trace error: ${JSON.stringify(trace.error)}`)

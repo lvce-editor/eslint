@@ -6,10 +6,7 @@ export const runCli = async (argv: readonly string[]): Promise<void> => {
   await runBenchmark(parseArgs(argv))
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     await runCli(process.argv.slice(2))
   } catch (error) {

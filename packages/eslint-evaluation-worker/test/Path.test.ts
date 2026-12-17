@@ -4,10 +4,7 @@ import * as Path from '../src/parts/Path/Path.ts'
 // cspell:ignore hidden
 
 test.each([
-  [
-    '/project/node_modules/package/index.js',
-    '/project/node_modules/package/index.js',
-  ],
+  ['/project/node_modules/package/index.js', '/project/node_modules/package/index.js'],
   ['/project/.hidden/file.ts', '/project/.hidden/file.ts'],
   ['/project/module..js', '/project/module..js'],
   ['/project/my%20file.ts', '/project/my%20file.ts'],

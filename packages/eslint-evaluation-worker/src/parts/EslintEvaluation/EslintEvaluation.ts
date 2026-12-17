@@ -7,22 +7,10 @@ import * as ModuleResolution from '../ModuleResolution/ModuleResolution.ts'
 import * as ModuleRuntime from '../ModuleRuntime/ModuleRuntime.ts'
 
 interface Dependencies {
-  readonly loadEslintConfig: (
-    path: string,
-    filePath: string,
-  ) => Promise<ModuleGraph>
-  readonly loadEslintModule: (
-    path: string,
-    projectPath?: string,
-  ) => Promise<ModuleGraph>
-  readonly reloadEslintConfig?: (
-    path: string,
-    filePath: string,
-  ) => Promise<ModuleGraph>
-  readonly reloadEslintModule?: (
-    path: string,
-    projectPath?: string,
-  ) => Promise<ModuleGraph>
+  readonly loadEslintConfig: (path: string, filePath: string) => Promise<ModuleGraph>
+  readonly loadEslintModule: (path: string, projectPath?: string) => Promise<ModuleGraph>
+  readonly reloadEslintConfig?: (path: string, filePath: string) => Promise<ModuleGraph>
+  readonly reloadEslintModule?: (path: string, projectPath?: string) => Promise<ModuleGraph>
 }
 
 const defaultDependencies: Dependencies = {
@@ -33,16 +21,8 @@ const defaultDependencies: Dependencies = {
 }
 
 interface TraceDependencies {
-  readonly loadEslintConfig: (
-    path: string,
-    filePath: string,
-    captureStats: true,
-  ) => Promise<ModuleResolution.ModuleResolutionTrace>
-  readonly loadEslintModule: (
-    path: string,
-    projectPath: string | undefined,
-    captureStats: true,
-  ) => Promise<ModuleResolution.ModuleResolutionTrace>
+  readonly loadEslintConfig: (path: string, filePath: string, captureStats: true) => Promise<ModuleResolution.ModuleResolutionTrace>
+  readonly loadEslintModule: (path: string, projectPath: string | undefined, captureStats: true) => Promise<ModuleResolution.ModuleResolutionTrace>
 }
 
 const defaultTraceDependencies: TraceDependencies = {
@@ -55,12 +35,7 @@ export interface EslintPerformanceTrace {
   readonly configResolution?: ModuleResolution.ResolutionStats
   readonly error?: {
     readonly details: ModuleResolution.ErrorDetails
-    readonly stage:
-      | 'configEvaluation'
-      | 'configResolution'
-      | 'eslintEvaluation'
-      | 'eslintResolution'
-      | 'lint'
+    readonly stage: 'configEvaluation' | 'configResolution' | 'eslintEvaluation' | 'eslintResolution' | 'lint'
   }
   readonly eslintEvaluation?: {
     readonly durationMs: number
@@ -196,30 +171,15 @@ export const lintWithDependencies = async (
   dependencies: Dependencies,
 ): Promise<LintResult[]> => {
   try {
-    return await lintWithDependenciesAttempt(
-      text,
-      filePath,
-      configPath,
-      loadedSuppressions,
-      dependencies,
-      false,
-    )
+    return await lintWithDependenciesAttempt(text, filePath, configPath, loadedSuppressions, dependencies, false)
   } catch (error) {
     if (!(error instanceof ModuleRuntime.ModuleRuntimeConflictError)) {
       throw error
     }
-    const projectKey =
-      configPath ?? filePath.slice(0, filePath.lastIndexOf('/'))
+    const projectKey = configPath ?? filePath.slice(0, filePath.lastIndexOf('/'))
     projects.delete(projectKey)
     Lint.clearCache()
-    return lintWithDependenciesAttempt(
-      text,
-      filePath,
-      configPath,
-      loadedSuppressions,
-      dependencies,
-      true,
-    )
+    return lintWithDependenciesAttempt(text, filePath, configPath, loadedSuppressions, dependencies, true)
   }
 }
 
@@ -236,19 +196,13 @@ export const traceWithDependencies = async (
   let configModuleEvaluationDuration = 0
   let configResolution: ModuleResolution.ResolutionStats | undefined
   if (configPath) {
-    const resolution = await dependencies.loadEslintConfig(
-      configPath,
-      filePath,
-      true,
-    )
+    const resolution = await dependencies.loadEslintConfig(configPath, filePath, true)
     configResolution = resolution.stats
     if (resolution.error || !resolution.graph) {
       return {
         configResolution,
         error: {
-          details:
-            resolution.error ??
-            toErrorDetails(new Error('ESLint config resolution failed')),
+          details: resolution.error ?? toErrorDetails(new Error('ESLint config resolution failed')),
           stage: 'configResolution',
         },
       }
@@ -270,19 +224,13 @@ export const traceWithDependencies = async (
       }
     }
   }
-  const eslintResolutionResult = await dependencies.loadEslintModule(
-    filePath,
-    configPath,
-    true,
-  )
+  const eslintResolutionResult = await dependencies.loadEslintModule(filePath, configPath, true)
   const eslintResolution = eslintResolutionResult.stats
   if (eslintResolutionResult.error || !eslintResolutionResult.graph) {
     return {
       configResolution,
       error: {
-        details:
-          eslintResolutionResult.error ??
-          toErrorDetails(new Error('ESLint module resolution failed')),
+        details: eslintResolutionResult.error ?? toErrorDetails(new Error('ESLint module resolution failed')),
         stage: 'eslintResolution',
       },
       eslintResolution,
@@ -291,9 +239,7 @@ export const traceWithDependencies = async (
   const eslintEvaluationStart = now()
   let eslint
   try {
-    const evaluatedEslint = await runtime.evaluateWithFiles(
-      eslintResolutionResult.graph,
-    )
+    const evaluatedEslint = await runtime.evaluateWithFiles(eslintResolutionResult.graph)
     eslint = LoadEslint.loadEslint(evaluatedEslint)
   } catch (error) {
     return {
@@ -311,17 +257,10 @@ export const traceWithDependencies = async (
   const eslintEvaluation = {
     durationMs: now() - eslintEvaluationStart,
   }
-  const lintTrace = await Lint.lintWithStats(
-    text,
-    filePath,
-    configGraph,
-    eslint,
-    loadedSuppressions,
-  )
+  const lintTrace = await Lint.lintWithStats(text, filePath, configGraph, eslint, loadedSuppressions)
   return {
     configEvaluation: {
-      durationMs:
-        configModuleEvaluationDuration + lintTrace.configEvaluation.durationMs,
+      durationMs: configModuleEvaluationDuration + lintTrace.configEvaluation.durationMs,
     },
     configResolution,
     ...(lintTrace.error && { error: lintTrace.error }),
@@ -356,18 +295,6 @@ export function lint(
   // the larger trace result only for the performance command.
   // eslint-disable-next-line sonarjs/no-selector-parameter
   return captureStats
-    ? traceWithDependencies(
-        text,
-        filePath,
-        configPath,
-        loadedSuppressions,
-        defaultTraceDependencies,
-      )
-    : lintWithDependencies(
-        text,
-        filePath,
-        configPath,
-        loadedSuppressions,
-        defaultDependencies,
-      )
+    ? traceWithDependencies(text, filePath, configPath, loadedSuppressions, defaultTraceDependencies)
+    : lintWithDependencies(text, filePath, configPath, loadedSuppressions, defaultDependencies)
 }

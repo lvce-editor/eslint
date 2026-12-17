@@ -2,20 +2,11 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.missing-node-modules-config-import'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  FileSystem,
-  Locator,
-  Main,
-  Panel,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, Panel, Settings }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   await FileSystem.writeFiles([
     {
-      content:
-        "import { defineConfig } from 'eslint/config'; export default defineConfig([])",
+      content: "import { defineConfig } from 'eslint/config'; export default defineConfig([])",
       uri: `${tmpDir}/eslint.config.js`,
     },
     {
@@ -24,6 +15,7 @@ export const test: Test = async ({
     },
     { content: 'const value = 1', uri: `${tmpDir}/test.js` },
   ])
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', tmpDir)
   await Settings.update({ 'editor.diagnostics': true })
   await Main.openUri(`${tmpDir}/test.js`)

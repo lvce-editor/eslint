@@ -1,8 +1,4 @@
-import {
-  createRpc,
-  type CreateRpcOptions,
-  type FileChanges,
-} from '@lvce-editor/api'
+import { createRpc, type CreateRpcOptions, type FileChanges } from '@lvce-editor/api'
 import type { ModuleGraph } from '../ModuleGraph/ModuleGraph.ts'
 import * as FileSystem from '../FileSystem/FileSystem.ts'
 import * as LintResultCache from '../LintResultCache/LintResultCache.ts'
@@ -38,10 +34,7 @@ export interface ModuleResolutionTrace {
 
 interface Rpc {
   readonly dispose: () => void | Promise<void>
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 const commandMap = {
@@ -79,10 +72,7 @@ const getRpc = (): Promise<Rpc> => {
   return state.rpcPromise
 }
 
-const invoke = async <T>(
-  method: string,
-  ...params: readonly unknown[]
-): Promise<T> => {
+const invoke = async <T>(method: string, ...params: readonly unknown[]): Promise<T> => {
   const rpc = await getRpc()
   return (await rpc.invoke(method, ...params)) as T
 }
@@ -139,9 +129,7 @@ const flushInvalidatedCacheKeys = async (): Promise<void> => {
   }
   try {
     await invoke('ModuleResolution.invalidateCacheKeys', cacheKeys)
-    LintResultCache.clearInvalidatedGraphCacheKeys(
-      cacheKeys.filter((cacheKey) => !state.invalidatedCacheKeys.has(cacheKey)),
-    )
+    LintResultCache.clearInvalidatedGraphCacheKeys(cacheKeys.filter((cacheKey) => !state.invalidatedCacheKeys.has(cacheKey)))
   } catch (error) {
     for (const cacheKey of cacheKeys) {
       state.invalidatedCacheKeys.add(cacheKey)
@@ -150,9 +138,7 @@ const flushInvalidatedCacheKeys = async (): Promise<void> => {
   }
 }
 
-export const invalidateForFileChanges = (
-  changes: Readonly<FileChanges>,
-): boolean => {
+export const invalidateForFileChanges = (changes: Readonly<FileChanges>): boolean => {
   FileSystem.clearFileHashCache()
   LintResultCache.clearRevisionCache()
   const cacheKeys = ModuleGraphDependencies.getAffectedCacheKeys(changes)
@@ -167,69 +153,27 @@ export const invalidateForFileChanges = (
   return true
 }
 
-export function loadEslintConfig(
-  path: string,
-  filePath: string | undefined,
-  captureStats: true,
-): Promise<ModuleResolutionTrace>
-export function loadEslintConfig(
-  path: string,
-  filePath?: string,
-  captureStats?: false,
-): Promise<ModuleGraph>
-export async function loadEslintConfig(
-  path: string,
-  filePath?: string,
-  captureStats = false,
-): Promise<ModuleGraph | ModuleResolutionTrace> {
+export function loadEslintConfig(path: string, filePath: string | undefined, captureStats: true): Promise<ModuleResolutionTrace>
+export function loadEslintConfig(path: string, filePath?: string, captureStats?: false): Promise<ModuleGraph>
+export async function loadEslintConfig(path: string, filePath?: string, captureStats = false): Promise<ModuleGraph | ModuleResolutionTrace> {
   await flushInvalidatedCacheKeys()
   if (captureStats) {
-    return invoke<ModuleResolutionTrace>(
-      'ModuleResolution.loadEslintConfig',
-      path,
-      filePath,
-      true,
-    )
+    return invoke<ModuleResolutionTrace>('ModuleResolution.loadEslintConfig', path, filePath, true)
   }
-  const graph = await invoke<ModuleGraph>(
-    'ModuleResolution.loadEslintConfig',
-    path,
-    filePath,
-  )
+  const graph = await invoke<ModuleGraph>('ModuleResolution.loadEslintConfig', path, filePath)
   ModuleGraphDependencies.recordConfigGraph(path, filePath, graph)
   return graph
 }
 
-export function loadEslintModule(
-  path: string,
-  projectPath: string | undefined,
-  captureStats: true,
-): Promise<ModuleResolutionTrace>
-export function loadEslintModule(
-  path: string,
-  projectPath?: string,
-  captureStats?: false,
-): Promise<ModuleGraph>
-export async function loadEslintModule(
-  path: string,
-  projectPath?: string,
-  captureStats = false,
-): Promise<ModuleGraph | ModuleResolutionTrace> {
+export function loadEslintModule(path: string, projectPath: string | undefined, captureStats: true): Promise<ModuleResolutionTrace>
+export function loadEslintModule(path: string, projectPath?: string, captureStats?: false): Promise<ModuleGraph>
+export async function loadEslintModule(path: string, projectPath?: string, captureStats = false): Promise<ModuleGraph | ModuleResolutionTrace> {
   await flushInvalidatedCacheKeys()
   if (captureStats) {
-    return invoke<ModuleResolutionTrace>(
-      'ModuleResolution.loadEslintModule',
-      path,
-      projectPath,
-      true,
-    )
+    return invoke<ModuleResolutionTrace>('ModuleResolution.loadEslintModule', path, projectPath, true)
   }
   const graph = projectPath
-    ? await invoke<ModuleGraph>(
-        'ModuleResolution.loadEslintModule',
-        path,
-        projectPath,
-      )
+    ? await invoke<ModuleGraph>('ModuleResolution.loadEslintModule', path, projectPath)
     : await invoke<ModuleGraph>('ModuleResolution.loadEslintModule', path)
   ModuleGraphDependencies.recordEslintGraph(path, projectPath, graph)
   return graph
@@ -251,8 +195,6 @@ interface TypeScriptFileResult {
 export const readTypeScriptFiles = async (
   requests: readonly { readonly kind: string; readonly path: string }[],
 ): Promise<readonly TypeScriptFileResult[]> => {
-  ModuleGraphDependencies.recordTypeScriptPaths(
-    requests.map(({ path }) => path),
-  )
+  ModuleGraphDependencies.recordTypeScriptPaths(requests.map(({ path }) => path))
   return invoke('ModuleResolution.readTypeScriptFiles', requests)
 }

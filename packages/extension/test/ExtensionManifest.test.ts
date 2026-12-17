@@ -30,10 +30,7 @@ test('declares the module resolution worker', () => {
 
 test('declares the eslint evaluation worker', () => {
   expect(extension.rpc).toContainEqual({
-    contentSecurityPolicy: [
-      "default-src 'none'",
-      "script-src 'self' 'unsafe-eval'",
-    ],
+    contentSecurityPolicy: ["default-src 'none'", "script-src 'self' 'unsafe-eval'"],
     id: 'builtin.eslint.evaluation-worker',
     name: 'ESLint Evaluation Worker',
     type: 'web-worker',
@@ -42,21 +39,15 @@ test('declares the eslint evaluation worker', () => {
 })
 
 test('allows dynamic evaluation only in the evaluation worker', () => {
-  expect(extension.contentSecurityPolicy).toEqual([
+  expect(extension.contentSecurityPolicy).toEqual(["default-src 'none'", "script-src 'self'"])
+  expect(extension.rpc.find((worker) => worker.id === 'builtin.eslint.module-resolution-worker')?.contentSecurityPolicy).toEqual([
     "default-src 'none'",
     "script-src 'self'",
   ])
-  expect(
-    extension.rpc.find(
-      (worker) => worker.id === 'builtin.eslint.module-resolution-worker',
-    )?.contentSecurityPolicy,
-  ).toEqual(["default-src 'none'", "script-src 'self'"])
 })
 
 test('contributes the performance trace command', () => {
-  expect(extension.activation).toContain(
-    'onCommand:eslint.showPerformanceTrace',
-  )
+  expect(extension.activation).toContain('onCommand:eslint.showPerformanceTrace')
   expect(extension.commands).toContainEqual({
     id: 'eslint.showPerformanceTrace',
     label: 'ESLint: Show Performance Trace',

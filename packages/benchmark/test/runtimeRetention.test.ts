@@ -3,10 +3,7 @@ import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 
 await test('collects discarded runtime exports and their virtual file stores', () => {
-  const moduleRuntimeUrl = new URL(
-    '../../eslint-evaluation-worker/src/parts/ModuleRuntime/ModuleRuntime.ts',
-    import.meta.url,
-  ).href
+  const moduleRuntimeUrl = new URL('../../eslint-evaluation-worker/src/parts/ModuleRuntime/ModuleRuntime.ts', import.meta.url).href
   const graph = {
     entry: '/workspace/config.js',
     files: { '/workspace/source.txt': 'source' },
@@ -33,11 +30,5 @@ await test('collects discarded runtime exports and their virtual file stores', (
     }
     assert.equal(reference.deref(), undefined, 'Discarded module runtime is still reachable')
   `
-  assert.doesNotThrow(() =>
-    execFileSync(
-      process.execPath,
-      ['--expose-gc', '--input-type=module', '--eval', source],
-      { encoding: 'utf8' },
-    ),
-  )
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--expose-gc', '--input-type=module', '--eval', source], { encoding: 'utf8' }))
 })

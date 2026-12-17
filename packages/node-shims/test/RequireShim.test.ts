@@ -31,22 +31,16 @@ describe('require shim', () => {
   })
 
   test('rejects an unknown node-prefixed module', () => {
-    expect(() => globalThis.require!('node:missing')).toThrow(
-      "Cannot find module 'node:missing'",
-    )
+    expect(() => globalThis.require!('node:missing')).toThrow("Cannot find module 'node:missing'")
   })
 
   test('rejects a non-prefixed module', () => {
-    expect(() => globalThis.require!('test-module')).toThrow(
-      "Cannot find module 'test-module'",
-    )
+    expect(() => globalThis.require!('test-module')).toThrow("Cannot find module 'test-module'")
   })
 
   test('rejects a module when the registry is unavailable', () => {
     Reflect.deleteProperty(globalThis, 'modules')
-    expect(() => globalThis.require!('node:test-module')).toThrow(
-      "Cannot find module 'node:test-module'",
-    )
+    expect(() => globalThis.require!('node:test-module')).toThrow("Cannot find module 'node:test-module'")
     globalThis.modules = testModules
   })
 })

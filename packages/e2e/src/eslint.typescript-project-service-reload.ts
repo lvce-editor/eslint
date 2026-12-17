@@ -10,10 +10,8 @@ interface Diagnostic {
 // A file outside every tsconfig makes typescript-eslint reload its project
 // service, which schedules work through the TypeScript server host timers.
 export const test: Test = async ({ Command, FileSystem, Main }) => {
-  const workspaceUri = `file://${new URL(
-    '../fixtures/typescript-eslint-project-service',
-    import.meta.url,
-  ).pathname.replace(/^\/remote/, '')}`
+  const workspaceUri = `file://${new URL('../fixtures/typescript-eslint-project-service', import.meta.url).pathname.replace(/^\/remote/, '')}`
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   const lint = async (uri: string): Promise<readonly Diagnostic[]> => {
     await Main.openUri(uri)
@@ -26,13 +24,8 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
 
   const included = await lint(`${workspaceUri}/src/included.ts`)
   const includedSources = included.map(({ source }) => source)
-  if (
-    JSON.stringify(includedSources) !==
-    JSON.stringify(['@typescript-eslint/no-explicit-any'])
-  ) {
-    throw new Error(
-      `Unexpected diagnostics for src/included.ts: ${JSON.stringify(included)}`,
-    )
+  if (JSON.stringify(includedSources) !== JSON.stringify(['@typescript-eslint/no-explicit-any'])) {
+    throw new Error(`Unexpected diagnostics for src/included.ts: ${JSON.stringify(included)}`)
   }
 
   const outside = await lint(`${workspaceUri}/test.ts`)
@@ -45,8 +38,6 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
       '/test.ts was not found by the project service. Consider either including it in the tsconfig.json or including it in allowDefaultProject.',
     )
   ) {
-    throw new Error(
-      `Unexpected diagnostics for test.ts: ${JSON.stringify(outside)}`,
-    )
+    throw new Error(`Unexpected diagnostics for test.ts: ${JSON.stringify(outside)}`)
   }
 }

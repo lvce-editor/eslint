@@ -40,11 +40,7 @@ try {
     if (!navigator.userAgentData) {
       return { userAgent: navigator.userAgent }
     }
-    const { architecture, bitness } =
-      await navigator.userAgentData.getHighEntropyValues([
-        'architecture',
-        'bitness',
-      ])
+    const { architecture, bitness } = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness'])
     return { architecture, bitness }
   })
 
@@ -55,8 +51,7 @@ try {
       nodeArchitecture: process.arch,
       chromiumVersion: browser.version(),
       chromiumExecutable: executablePath,
-      chromiumExecutableArchitecture:
-        await getBinaryArchitecture(executablePath),
+      chromiumExecutableArchitecture: await getBinaryArchitecture(executablePath),
       chromiumArchitecture: browserInfo,
     }),
   )

@@ -62,55 +62,32 @@ const getLineStart = (text: string, line: number): number => {
 const getLineEnd = (text: string, lineStart: number): number => {
   const newLine = text.indexOf('\n', lineStart)
   const lineEnd = newLine === -1 ? text.length : newLine
-  return lineEnd > lineStart && text[lineEnd - 1] === '\r'
-    ? lineEnd - 1
-    : lineEnd
+  return lineEnd > lineStart && text[lineEnd - 1] === '\r' ? lineEnd - 1 : lineEnd
 }
 
 const getResultStart = (text: string, result: LintResult): number => {
-  return Math.min(
-    getLineStart(text, result.line) + Math.max(result.column - 1, 0),
-    text.length,
-  )
+  return Math.min(getLineStart(text, result.line) + Math.max(result.column - 1, 0), text.length)
 }
 
 const getResultEnd = (text: string, result: LintResult): number => {
   if (result.endLine && result.endColumn) {
-    return Math.min(
-      getLineStart(text, result.endLine) + Math.max(result.endColumn - 1, 0),
-      text.length,
-    )
+    return Math.min(getLineStart(text, result.endLine) + Math.max(result.endColumn - 1, 0), text.length)
   }
   const lineStart = getLineStart(text, result.line)
   return getLineEnd(text, lineStart)
 }
 
-const resultContainsOffset = (
-  text: string,
-  result: LintResult,
-  offset: number,
-): boolean => {
-  return (
-    offset >= getResultStart(text, result) &&
-    offset <= getResultEnd(text, result)
-  )
+const resultContainsOffset = (text: string, result: LintResult, offset: number): boolean => {
+  return offset >= getResultStart(text, result) && offset <= getResultEnd(text, result)
 }
 
 const getEol = (text: string): string => (text.includes('\r\n') ? '\r\n' : '\n')
 
-const formatBlockDirective = (
-  config: CommentConfig,
-  directive: string,
-): string => {
-  return config.blockEnd
-    ? `${config.blockStart} ${directive} ${config.blockEnd}`
-    : `${config.blockStart} ${directive}`
+const formatBlockDirective = (config: CommentConfig, directive: string): string => {
+  return config.blockEnd ? `${config.blockStart} ${directive} ${config.blockEnd}` : `${config.blockStart} ${directive}`
 }
 
-const getDirectiveInsertionOffset = (
-  line: string,
-  config: CommentConfig,
-): number => {
+const getDirectiveInsertionOffset = (line: string, config: CommentConfig): number => {
   if (!config.blockEnd) {
     return line.length
   }
@@ -125,21 +102,13 @@ const getDirectiveInsertionOffset = (
   return offset
 }
 
-const getDisableLineEdit = (
-  text: string,
-  line: number,
-  ruleId: string,
-  config: CommentConfig,
-): Edit => {
+const getDisableLineEdit = (text: string, line: number, ruleId: string, config: CommentConfig): Edit => {
   const lineStart = getLineStart(text, line)
   if (line > 1) {
     const previousLineStart = getLineStart(text, line - 1)
     const previousLineEnd = getLineEnd(text, previousLineStart)
     const previousLine = text.slice(previousLineStart, previousLineEnd)
-    if (
-      previousLine.includes(`${config.line} eslint-disable-next-line`) ||
-      previousLine.includes(`${config.blockStart} eslint-disable-next-line`)
-    ) {
+    if (previousLine.includes(`${config.line} eslint-disable-next-line`) || previousLine.includes(`${config.blockStart} eslint-disable-next-line`)) {
       const insertionOffset = getDirectiveInsertionOffset(previousLine, config)
       return {
         endOffset: previousLineStart + insertionOffset,
@@ -152,9 +121,7 @@ const getDisableLineEdit = (
   const lineText = text.slice(lineStart, lineEnd)
   const indentation = /^[\t ]*/.exec(lineText)?.[0] ?? ''
   const directive = `eslint-disable-next-line ${ruleId}`
-  const comment = config.useBlockForLine
-    ? formatBlockDirective(config, directive)
-    : `${config.line} ${directive}`
+  const comment = config.useBlockForLine ? formatBlockDirective(config, directive) : `${config.line} ${directive}`
   return {
     endOffset: lineStart,
     inserted: `${indentation}${comment}${getEol(text)}`,
@@ -162,11 +129,7 @@ const getDisableLineEdit = (
   }
 }
 
-const getDisableFileEdit = (
-  text: string,
-  ruleId: string,
-  config: CommentConfig,
-): Edit => {
+const getDisableFileEdit = (text: string, ruleId: string, config: CommentConfig): Edit => {
   const directive = formatBlockDirective(config, `eslint-disable ${ruleId}`)
   const eol = getEol(text)
   // eslint-disable-next-line e18e/prefer-string-fromcharcode
@@ -194,12 +157,7 @@ const getDisableFileEdit = (
   }
 }
 
-const addAction = (
-  actions: CodeAction[],
-  names: Set<string>,
-  name: string,
-  edit: Edit,
-): void => {
+const addAction = (actions: CodeAction[], names: Set<string>, name: string, edit: Edit): void => {
   if (names.has(name)) {
     return
   }
@@ -222,33 +180,18 @@ export const getCodeActionsFromLintResults = (
       continue
     }
     if (fix) {
-      addAction(
-        actions,
-        names,
-        ruleId ? `Fix '${ruleId}' problem` : 'Fix ESLint problem',
-        {
-          endOffset: fix.range[1],
-          inserted: fix.text,
-          startOffset: fix.range[0],
-        },
-      )
+      addAction(actions, names, ruleId ? `Fix '${ruleId}' problem` : 'Fix ESLint problem', {
+        endOffset: fix.range[1],
+        inserted: fix.text,
+        startOffset: fix.range[0],
+      })
     }
     if (!(ruleId && commentConfig)) {
       continue
     }
 
-    addAction(
-      actions,
-      names,
-      `Disable for this line: ${ruleId}`,
-      getDisableLineEdit(text, result.line, ruleId, commentConfig),
-    )
-    addAction(
-      actions,
-      names,
-      `Disable for the entire file: ${ruleId}`,
-      getDisableFileEdit(text, ruleId, commentConfig),
-    )
+    addAction(actions, names, `Disable for this line: ${ruleId}`, getDisableLineEdit(text, result.line, ruleId, commentConfig))
+    addAction(actions, names, `Disable for the entire file: ${ruleId}`, getDisableFileEdit(text, ruleId, commentConfig))
   }
   return actions
 }

@@ -10,22 +10,13 @@ await test('resolves a file inside the repository', async () => {
   try {
     await mkdir(join(repository, 'src'))
     await writeFile(join(repository, 'src', 'file.ts'), '')
-    assert.equal(
-      await resolveBenchmarkFile(repository, 'src/file.ts'),
-      join(repository, 'src', 'file.ts'),
-    )
+    assert.equal(await resolveBenchmarkFile(repository, 'src/file.ts'), join(repository, 'src', 'file.ts'))
   } finally {
     await rm(repository, { force: true, recursive: true })
   }
 })
 
 await test('rejects files outside the repository', async () => {
-  await assert.rejects(
-    resolveBenchmarkFile('/tmp/repository', '../file.ts'),
-    /inside the repository/,
-  )
-  await assert.rejects(
-    resolveBenchmarkFile('/tmp/repository', '/tmp/file.ts'),
-    /relative/,
-  )
+  await assert.rejects(resolveBenchmarkFile('/tmp/repository', '../file.ts'), /inside the repository/)
+  await assert.rejects(resolveBenchmarkFile('/tmp/repository', '/tmp/file.ts'), /relative/)
 })

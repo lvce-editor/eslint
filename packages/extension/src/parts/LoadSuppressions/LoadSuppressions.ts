@@ -17,10 +17,7 @@ export interface LoadedSuppressions {
 const suppressionsFileName = 'eslint-suppressions.json'
 
 const maxDepth = 10
-const loadedSuppressionsCache = new Map<
-  string,
-  Promise<LoadedSuppressions | undefined>
->()
+const loadedSuppressionsCache = new Map<string, Promise<LoadedSuppressions | undefined>>()
 
 const parseSuppressions = (content: string, path: string): Suppressions => {
   try {
@@ -32,9 +29,7 @@ const parseSuppressions = (content: string, path: string): Suppressions => {
   }
 }
 
-const loadSuppressionsUncached = async (
-  startDirectory: string,
-): Promise<LoadedSuppressions | undefined> => {
+const loadSuppressionsUncached = async (startDirectory: string): Promise<LoadedSuppressions | undefined> => {
   let currentDirectory = startDirectory
   for (let depth = 0; depth < maxDepth; depth++) {
     let entries: Awaited<ReturnType<typeof FileSystem.readDirWithFileTypes>>
@@ -43,9 +38,7 @@ const loadSuppressionsUncached = async (
     } catch {
       return undefined
     }
-    const hasSuppressionsFile = entries.some(
-      (entry) => entry.isFile && entry.name === suppressionsFileName,
-    )
+    const hasSuppressionsFile = entries.some((entry) => entry.isFile && entry.name === suppressionsFileName)
     if (hasSuppressionsFile) {
       const path = Path.join(currentDirectory, suppressionsFileName)
       const content = await FileSystem.readFile(path)
@@ -67,10 +60,7 @@ export const clearCache = (): void => {
   loadedSuppressionsCache.clear()
 }
 
-export const loadSuppressions = (
-  filePath: string,
-  configPath: string | null,
-): Promise<LoadedSuppressions | undefined> => {
+export const loadSuppressions = (filePath: string, configPath: string | null): Promise<LoadedSuppressions | undefined> => {
   const startDirectory = Path.dirname(configPath ?? filePath)
   let loadedSuppressions = loadedSuppressionsCache.get(startDirectory)
   if (!loadedSuppressions) {

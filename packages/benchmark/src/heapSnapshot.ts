@@ -43,14 +43,8 @@ export interface HeapSummary {
 
 const findEvaluationWorker = (targets: readonly TargetInfo[]): TargetInfo => {
   const worker = targets.find((target) => {
-    const description = `${target.title} ${target.url}`
-      .toLowerCase()
-      .replaceAll(/[^a-z]/g, '')
-    return (
-      target.type.includes('worker') &&
-      description.includes('eslint') &&
-      description.includes('evaluationworker')
-    )
+    const description = `${target.title} ${target.url}`.toLowerCase().replaceAll(/[^a-z]/g, '')
+    return target.type.includes('worker') && description.includes('eslint') && description.includes('evaluationworker')
   })
   if (!worker) {
     throw new Error(
@@ -62,11 +56,7 @@ const findEvaluationWorker = (targets: readonly TargetInfo[]): TargetInfo => {
   return worker
 }
 
-const writeSnapshot = async (
-  cdp: CDPSession,
-  sessionId: string,
-  outputPath: string,
-): Promise<void> => {
+const writeSnapshot = async (cdp: CDPSession, sessionId: string, outputPath: string): Promise<void> => {
   let commandId = 0
   const pending = new Map<
     number,
@@ -79,10 +69,7 @@ const writeSnapshot = async (
   const writeChunk = (chunk: string): void => {
     output.write(chunk)
   }
-  const onMessage = (event: {
-    readonly message: string
-    readonly sessionId: string
-  }): void => {
+  const onMessage = (event: { readonly message: string; readonly sessionId: string }): void => {
     if (event.sessionId !== sessionId) {
       return
     }
@@ -154,20 +141,12 @@ const getGraphSourceNodes = (
   const graphSources = new Set<number>()
   const edgeStarts = new Uint32Array(snapshot.nodes.length / nodeFieldCount)
   let edgeOffset = 0
-  for (
-    let nodeOffset = 0;
-    nodeOffset < snapshot.nodes.length;
-    nodeOffset += nodeFieldCount
-  ) {
+  for (let nodeOffset = 0; nodeOffset < snapshot.nodes.length; nodeOffset += nodeFieldCount) {
     edgeStarts[nodeOffset / nodeFieldCount] = edgeOffset
     edgeOffset += snapshot.nodes[nodeOffset + edgeCountIndex] * edgeFieldCount
   }
   edgeOffset = 0
-  for (
-    let nodeOffset = 0;
-    nodeOffset < snapshot.nodes.length;
-    nodeOffset += nodeFieldCount
-  ) {
+  for (let nodeOffset = 0; nodeOffset < snapshot.nodes.length; nodeOffset += nodeFieldCount) {
     const edgeCount = snapshot.nodes[nodeOffset + edgeCountIndex]
     for (let index = 0; index < edgeCount; index++) {
       const currentEdge = edgeOffset + index * edgeFieldCount
@@ -179,11 +158,7 @@ const getGraphSourceNodes = (
       const recordEdgeStart = edgeStarts[recordOffset / nodeFieldCount]
       const recordEdgeCount = snapshot.nodes[recordOffset + edgeCountIndex]
       for (let recordIndex = 0; recordIndex < recordEdgeCount; recordIndex++) {
-        graphSources.add(
-          snapshot.edges[
-            recordEdgeStart + recordIndex * edgeFieldCount + edgeToNodeIndex
-          ],
-        )
+        graphSources.add(snapshot.edges[recordEdgeStart + recordIndex * edgeFieldCount + edgeToNodeIndex])
       }
     }
     edgeOffset += edgeCount * edgeFieldCount
@@ -192,10 +167,7 @@ const getGraphSourceNodes = (
 }
 
 const isTypeScriptCatalog = (value: string): boolean => {
-  if (
-    !value.trimStart().startsWith('{') ||
-    !value.includes('"ALL_COMPILER_OPTIONS_6917"')
-  ) {
+  if (!value.trimStart().startsWith('{') || !value.includes('"ALL_COMPILER_OPTIONS_6917"')) {
     return false
   }
   try {
@@ -223,28 +195,14 @@ export const summarizeHeapSnapshot = (snapshot: HeapSnapshot): HeapSummary => {
   const edgeNameIndex = getFieldIndex(edgeFields, 'name_or_index')
   const edgeToNodeIndex = getFieldIndex(edgeFields, 'to_node')
   const nodeTypes = snapshot.snapshot.meta.node_types[typeIndex]
-  const graphSourceNodes = getGraphSourceNodes(
-    snapshot,
-    nodeFieldCount,
-    edgeFieldCount,
-    edgeCountIndex,
-    edgeNameIndex,
-    edgeToNodeIndex,
-  )
-  const duplicateCandidates = new Map<
-    string,
-    { count: number; preview: string; shallowSize: number }
-  >()
+  const graphSourceNodes = getGraphSourceNodes(snapshot, nodeFieldCount, edgeFieldCount, edgeCountIndex, edgeNameIndex, edgeToNodeIndex)
+  const duplicateCandidates = new Map<string, { count: number; preview: string; shallowSize: number }>()
   let evaluatorScriptSource = 0
   let retainedGraphSource = 0
   let stringShallowSize = 0
   let totalHeap = 0
   let typeScriptCatalogs = 0
-  for (
-    let nodeOffset = 0;
-    nodeOffset < snapshot.nodes.length;
-    nodeOffset += nodeFieldCount
-  ) {
+  for (let nodeOffset = 0; nodeOffset < snapshot.nodes.length; nodeOffset += nodeFieldCount) {
     const shallowSize = snapshot.nodes[nodeOffset + shallowSizeIndex]
     totalHeap += shallowSize
     const type = nodeTypes[snapshot.nodes[nodeOffset + typeIndex]]
@@ -256,11 +214,7 @@ export const summarizeHeapSnapshot = (snapshot: HeapSnapshot): HeapSummary => {
       retainedGraphSource += shallowSize
     }
     const value = snapshot.strings[snapshot.nodes[nodeOffset + nameIndex]]
-    if (
-      value.startsWith(
-        '(function anonymous(global,process,clearImmediate,setImmediate,SharedArrayBuffer',
-      )
-    ) {
+    if (value.startsWith('(function anonymous(global,process,clearImmediate,setImmediate,SharedArrayBuffer')) {
       evaluatorScriptSource += shallowSize
     }
     if (isTypeScriptCatalog(value)) {
@@ -291,11 +245,7 @@ export const summarizeHeapSnapshot = (snapshot: HeapSnapshot): HeapSummary => {
   }
 }
 
-export const captureHeapSnapshot = async (
-  cdp: CDPSession,
-  snapshotPath: string,
-  summaryPath: string,
-): Promise<HeapSummary> => {
+export const captureHeapSnapshot = async (cdp: CDPSession, snapshotPath: string, summaryPath: string): Promise<HeapSummary> => {
   await cdp.send('Target.setDiscoverTargets', { discover: true })
   const { targetInfos } = (await cdp.send('Target.getTargets')) as {
     readonly targetInfos: readonly TargetInfo[]
@@ -310,9 +260,7 @@ export const captureHeapSnapshot = async (
   } finally {
     await cdp.send('Target.detachFromTarget', { sessionId })
   }
-  const snapshot = JSON.parse(
-    await readFile(snapshotPath, 'utf8'),
-  ) as HeapSnapshot
+  const snapshot = JSON.parse(await readFile(snapshotPath, 'utf8')) as HeapSnapshot
   const summary = summarizeHeapSnapshot(snapshot)
   await writeFile(summaryPath, `${JSON.stringify(summary, undefined, 2)}\n`)
   return summary
