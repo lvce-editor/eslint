@@ -11,10 +11,7 @@ export default [
   {
     files: ['explicit.js'],
     rules: {
-      '@cspell/spellchecker': [
-        'error',
-        { cspell: { dictionaries: ['python'] } },
-      ],
+      '@cspell/spellchecker': ['error', { cspell: { dictionaries: ['python'] } }],
     },
   },
   {

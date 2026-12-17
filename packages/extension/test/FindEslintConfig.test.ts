@@ -4,12 +4,9 @@ import * as FindEslintConfig from '../src/parts/FindEslintConfig/FindEslintConfi
 
 const state: { files: readonly string[] } = { files: [] }
 
-const toPath = (uri: string): string =>
-  decodeURIComponent(new URL(uri).pathname).replace(/\/$/, '') || '/'
+const toPath = (uri: string): string => decodeURIComponent(new URL(uri).pathname).replace(/\/$/, '') || '/'
 
-const readDirWithFileTypes = async (
-  uri: string,
-): Promise<Array<{ name: string; type: number }>> => {
+const readDirWithFileTypes = async (uri: string): Promise<Array<{ name: string; type: number }>> => {
   const directory = toPath(uri)
   const prefix = directory === '/' ? '/' : `${directory}/`
   return state.files
@@ -41,10 +38,7 @@ test('coalesces concurrent config searches', async () => {
   }
   state.files = ['/workspace/eslint.config.js']
 
-  await Promise.all([
-    FindEslintConfig.findEslintConfig('/workspace/src/file.js'),
-    FindEslintConfig.findEslintConfig('/workspace/src/file.js'),
-  ])
+  await Promise.all([FindEslintConfig.findEslintConfig('/workspace/src/file.js'), FindEslintConfig.findEslintConfig('/workspace/src/file.js')])
 
   expect(directoryReads).toBe(2)
 })
@@ -69,27 +63,20 @@ test('caches missing configs', async () => {
 test('finds eslint.config.js in the current directory', async () => {
   state.files = ['/workspace/src/eslint.config.js']
 
-  await expect(
-    FindEslintConfig.findEslintConfig('/workspace/src/file.js'),
-  ).resolves.toBe('/workspace/src/eslint.config.js')
+  await expect(FindEslintConfig.findEslintConfig('/workspace/src/file.js')).resolves.toBe('/workspace/src/eslint.config.js')
 })
 
 test('finds eslint.config.js in a parent directory', async () => {
   state.files = ['/workspace/eslint.config.js']
 
-  await expect(
-    FindEslintConfig.findEslintConfig('/workspace/src/file.js'),
-  ).resolves.toBe('/workspace/eslint.config.js')
+  await expect(FindEslintConfig.findEslintConfig('/workspace/src/file.js')).resolves.toBe('/workspace/eslint.config.js')
 })
 
 test('captures an uncached config discovery trace', async () => {
   state.files = ['/workspace/eslint.config.js']
   await FindEslintConfig.findEslintConfig('/workspace/src/file.js')
 
-  const trace = await FindEslintConfig.findEslintConfig(
-    '/workspace/src/file.js',
-    true,
-  )
+  const trace = await FindEslintConfig.findEslintConfig('/workspace/src/file.js', true)
 
   expect(trace.configPath).toBe('/workspace/eslint.config.js')
   expect(trace.directories).toEqual(['/workspace/src', '/workspace'])
@@ -110,7 +97,5 @@ test('ignores unsupported eslint config locations', async () => {
     '/workspace/package.json',
   ]
 
-  await expect(
-    FindEslintConfig.findEslintConfig('/workspace/src/file.js'),
-  ).resolves.toBeNull()
+  await expect(FindEslintConfig.findEslintConfig('/workspace/src/file.js')).resolves.toBeNull()
 })

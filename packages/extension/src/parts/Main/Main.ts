@@ -1,10 +1,5 @@
 import type { Disposable } from '@lvce-editor/api'
-import {
-  activate as activateExtensionApi,
-  registerCodeActionsProvider,
-  registerCommand,
-  registerDiagnosticProvider,
-} from '@lvce-editor/api'
+import { activate as activateExtensionApi, registerCodeActionsProvider, registerCommand, registerDiagnosticProvider } from '@lvce-editor/api'
 import * as ClearCache from '../ClearCache/ClearCache.ts'
 import * as EslintEvaluationWorker from '../EslintEvaluationWorker/EslintEvaluationWorker.ts'
 import * as GetCodeActionProviders from '../GetCodeActionProviders/GetCodeActionProviders.ts'
@@ -57,11 +52,7 @@ export const activate = async (): Promise<void> => {
     return
   }
   state.isActivated = true
-  await activateWithDependencies(
-    activateExtensionApi,
-    registerProviders,
-    RemoveLegacyCaches.removeLegacyCaches,
-  )
+  await activateWithDependencies(activateExtensionApi, registerProviders, RemoveLegacyCaches.removeLegacyCaches)
 }
 
 export const deactivate = async (): Promise<void> => {

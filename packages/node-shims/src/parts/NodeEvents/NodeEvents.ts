@@ -1,8 +1,5 @@
 class EventEmitter {
-  private readonly listeners = new Map<
-    string,
-    Array<(...args: unknown[]) => void>
-  >()
+  private readonly listeners = new Map<string, Array<(...args: unknown[]) => void>>()
 
   on(event: string, listener: (...args: unknown[]) => void): this {
     if (!this.listeners.has(event)) {

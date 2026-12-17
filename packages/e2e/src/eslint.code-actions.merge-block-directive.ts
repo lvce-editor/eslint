@@ -2,23 +2,12 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.code-actions.merge-block-directive'
 
-export const test: Test = async ({
-  Command,
-  Editor,
-  expect,
-  FileSystem,
-  Locator,
-  Main,
-}) => {
-  const content =
-    "/* eslint-disable-next-line no-debugger */\ndebugger; console.log('test')"
-  const workspaceUri = `file://${new URL(
-    '../fixtures/eslint-code-actions',
-    import.meta.url,
-  ).pathname.replace(/^\/remote/, '')}`
+export const test: Test = async ({ Editor, EditorSourceAction, expect, FileSystem, Locator, Main, Workspace }) => {
+  const content = "/* eslint-disable-next-line no-debugger */\ndebugger; console.log('test')"
+  const workspaceUri = `file://${new URL('../fixtures/eslint-code-actions', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/merge-block-directive.js`
   await FileSystem.writeFile(uri, content)
-  await Command.execute('Workspace.setUri', workspaceUri)
+  await Workspace.setUri(workspaceUri)
   await Main.openUri(uri)
   await Editor.setCursor(1, 15)
   await Editor.openSourceActions()
@@ -27,11 +16,6 @@ export const test: Test = async ({
     hasText: 'Disable for this line: no-console',
   })
   await expect(action).toBeVisible()
-  await Command.execute(
-    'EditorSourceAction.selectItem',
-    'Disable for this line: no-console',
-  )
-  await Editor.shouldHaveText(
-    "/* eslint-disable-next-line no-debugger, no-console */\ndebugger; console.log('test')",
-  )
+  await EditorSourceAction.selectItem('Disable for this line: no-console')
+  await Editor.shouldHaveText("/* eslint-disable-next-line no-debugger, no-console */\ndebugger; console.log('test')")
 }

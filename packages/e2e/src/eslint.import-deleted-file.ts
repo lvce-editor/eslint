@@ -1,16 +1,8 @@
-import type {
-  Diagnostic,
-  Test,
-  TestApi,
-} from '@lvce-editor/test-with-playwright'
+import type { Diagnostic, Test, TestApi } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.import-deleted-file'
 
-const lint = async (
-  Command: TestApi['Command'],
-  FileSystem: TestApi['FileSystem'],
-  uri: string,
-): Promise<readonly Diagnostic[]> => {
+const lint = async (Command: TestApi['Command'], FileSystem: TestApi['FileSystem'], uri: string): Promise<readonly Diagnostic[]> => {
   const text = await FileSystem.readFile(uri)
   return (await Command.executeExtensionCommand('eslint.lint', {
     text,
@@ -24,14 +16,10 @@ const expectNoDiagnostics = (diagnostics: readonly Diagnostic[]): void => {
   }
 }
 
-export const test: Test = async ({ Command, FileSystem, Main }) => {
+export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   const mainUri = `${tmpDir}/main.ts`
   const importedUri = `${tmpDir}/a.ts`
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
@@ -55,7 +43,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     },
     { content: `export const value = 1`, uri: importedUri },
   ])
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   await Main.openUri(mainUri)
 
   expectNoDiagnostics(await lint(Command, FileSystem, mainUri))
@@ -66,12 +54,9 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
   if (
     diagnosticsAfterDelete.length !== 1 ||
     diagnosticsAfterDelete[0].source !== 'import/no-unresolved' ||
-    diagnosticsAfterDelete[0].message !==
-      `Unable to resolve path to module './a.ts'.`
+    diagnosticsAfterDelete[0].message !== `Unable to resolve path to module './a.ts'.`
   ) {
-    throw new Error(
-      `Unexpected diagnostics after delete: ${JSON.stringify(diagnosticsAfterDelete)}`,
-    )
+    throw new Error(`Unexpected diagnostics after delete: ${JSON.stringify(diagnosticsAfterDelete)}`)
   }
 
   await FileSystem.writeFile(importedUri, `export const value = 1`)

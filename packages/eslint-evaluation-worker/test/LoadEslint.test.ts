@@ -17,9 +17,7 @@ const createGraph = (source: string, id = 'eslint-graph') => {
 }
 
 test('loads Linter from an eslint module graph', () => {
-  const graph = createGraph(
-    'class ProjectLinter {}; module.exports = { Linter: ProjectLinter }',
-  )
+  const graph = createGraph('class ProjectLinter {}; module.exports = { Linter: ProjectLinter }')
 
   const eslint = LoadEslint.loadEslint(graph)
 
@@ -29,16 +27,11 @@ test('loads Linter from an eslint module graph', () => {
 test('rejects a project eslint package without Linter', () => {
   const graph = createGraph('module.exports = {}')
 
-  expect(() => LoadEslint.loadEslint(graph)).toThrow(
-    'Project ESLint module does not export Linter',
-  )
+  expect(() => LoadEslint.loadEslint(graph)).toThrow('Project ESLint module does not export Linter')
 })
 
 test('returns the exports from an evaluated module graph', () => {
-  const graph = createGraph(
-    'class ProjectLinter {}; module.exports = { Linter: ProjectLinter }',
-    'stable-graph-id',
-  )
+  const graph = createGraph('class ProjectLinter {}; module.exports = { Linter: ProjectLinter }', 'stable-graph-id')
 
   const first = LoadEslint.loadEslint(graph)
   const second = LoadEslint.loadEslint(graph)

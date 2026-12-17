@@ -7,10 +7,7 @@ const toHex = (bytes: Uint8Array): string => {
 }
 
 export const computeBytesHash = async (bytes: Uint8Array): Promise<string> => {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new Uint8Array(bytes).buffer,
-  )
+  const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes).buffer)
   return toHex(new Uint8Array(digest))
 }
 

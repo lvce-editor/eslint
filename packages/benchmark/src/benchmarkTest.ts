@@ -2,11 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export const createBenchmarkTest = async (
-  directory: string,
-  workspace: string,
-  uri: string,
-): Promise<void> => {
+export const createBenchmarkTest = async (directory: string, workspace: string, uri: string): Promise<void> => {
   const sourceDirectory = join(directory, 'src')
   await mkdir(sourceDirectory, { recursive: true })
   const source = `export const name = 'eslint.benchmark'

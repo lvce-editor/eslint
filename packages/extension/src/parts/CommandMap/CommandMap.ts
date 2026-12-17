@@ -6,9 +6,7 @@ const log = (message: string): void => {
   console.info(message)
 }
 
-export const getFn = (
-  method: string,
-): ((...args: readonly never[]) => unknown) => {
+export const getFn = (method: string): ((...args: readonly never[]) => unknown) => {
   switch (method) {
     case 'FileSystem.readDirWithFileTypes':
       return FileSystem.readDirWithFileTypes

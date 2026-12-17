@@ -14,13 +14,8 @@ const toReadableCachePath = (cacheKey: string): string => {
   const separatorIndex = cacheKey.indexOf(':')
   const kind = cacheKey.slice(0, separatorIndex)
   const rawUriPath = cacheKey.slice(separatorIndex + 1)
-  const uriPath =
-    kind === 'module' && rawUriPath.endsWith(':')
-      ? rawUriPath.slice(0, -1)
-      : rawUriPath
-  const readableUriPath = uriPath
-    .replace(/^([a-z][a-z\d+.-]*):\/+/i, '$1/')
-    .replaceAll(/:([a-z][a-z\d+.-]*):\/+/gi, '/$1/')
+  const uriPath = kind === 'module' && rawUriPath.endsWith(':') ? rawUriPath.slice(0, -1) : rawUriPath
+  const readableUriPath = uriPath.replace(/^([a-z][a-z\d+.-]*):\/+/i, '$1/').replaceAll(/:([a-z][a-z\d+.-]*):\/+/gi, '/$1/')
   return `${kind}/${readableUriPath}`
 }
 
@@ -84,11 +79,9 @@ interface CompiledModuleGraph {
   readonly version: number
 }
 
-const getCacheKey = (cacheKey: string): string =>
-  `${CacheKeyPrefix}${toReadableCachePath(cacheKey)}`
+const getCacheKey = (cacheKey: string): string => `${CacheKeyPrefix}${toReadableCachePath(cacheKey)}`
 
-const getCompiledCacheKey = (cacheKey: string): string =>
-  `${CompiledCacheKeyPrefix}${toReadableCachePath(cacheKey)}`
+const getCompiledCacheKey = (cacheKey: string): string => `${CompiledCacheKeyPrefix}${toReadableCachePath(cacheKey)}`
 
 const isCachedFile = (value: unknown): value is CachedFile => {
   if (!value || typeof value !== 'object') {
@@ -99,10 +92,7 @@ const isCachedFile = (value: unknown): value is CachedFile => {
 }
 
 const isCachedModule = (value: unknown): value is CachedModule => {
-  return (
-    isCachedFile(value) &&
-    typeof (value as Partial<CachedModule>).compiledHash === 'string'
-  )
+  return isCachedFile(value) && typeof (value as Partial<CachedModule>).compiledHash === 'string'
 }
 
 const isCachedModuleGraph = (value: unknown): value is CachedModuleGraph => {
@@ -116,9 +106,7 @@ const isCachedModuleGraph = (value: unknown): value is CachedModuleGraph => {
     Boolean(candidate.deferredFiles) &&
     typeof candidate.deferredFiles === 'object' &&
     !Array.isArray(candidate.deferredFiles) &&
-    Object.values(candidate.deferredFiles).every(
-      (encoding) => encoding === 'utf8' || encoding === 'base64',
-    ) &&
+    Object.values(candidate.deferredFiles).every((encoding) => encoding === 'utf8' || encoding === 'base64') &&
     Array.isArray(candidate.files) &&
     candidate.files.every(isCachedFile) &&
     Array.isArray(candidate.lazyModules) &&
@@ -140,15 +128,10 @@ const isCachedSource = (value: unknown): value is CachedSource => {
     typeof source === 'object' &&
     (source as Partial<EncodedVirtualFile>).encoding === 'base64' &&
     typeof (source as Partial<EncodedVirtualFile>).content === 'string'
-  return (
-    (typeof source === 'string' || isEncoded) &&
-    typeof candidate.uri === 'string'
-  )
+  return (typeof source === 'string' || isEncoded) && typeof candidate.uri === 'string'
 }
 
-const isCompiledModuleGraph = (
-  value: unknown,
-): value is CompiledModuleGraph => {
+const isCompiledModuleGraph = (value: unknown): value is CompiledModuleGraph => {
   if (!value || typeof value !== 'object') {
     return false
   }
@@ -167,9 +150,7 @@ const isCompiledModuleGraph = (
   )
 }
 
-const getCachedGraph = async (
-  cacheKey: string,
-): Promise<CachedModuleGraph | undefined> => {
+const getCachedGraph = async (cacheKey: string): Promise<CachedModuleGraph | undefined> => {
   const cache = await caches.open(CacheName)
   const response = await cache.match(getCacheKey(cacheKey))
   if (!response) {
@@ -179,9 +160,7 @@ const getCachedGraph = async (
   return isCachedModuleGraph(value) ? value : undefined
 }
 
-const getCompiledGraph = async (
-  cacheKey: string,
-): Promise<CompiledModuleGraph | undefined> => {
+const getCompiledGraph = async (cacheKey: string): Promise<CompiledModuleGraph | undefined> => {
   const cache = await caches.open(CompiledCacheName)
   const response = await cache.match(getCompiledCacheKey(cacheKey))
   if (!response) {
@@ -191,21 +170,14 @@ const getCompiledGraph = async (
   return isCompiledModuleGraph(value) ? value : undefined
 }
 
-const setJson = async (
-  cacheName: string,
-  key: string,
-  value: unknown,
-): Promise<void> => {
+const setJson = async (cacheName: string, key: string, value: unknown): Promise<void> => {
   const cache = await caches.open(cacheName)
   const content = JSON.stringify(value)
   const response = await CacheResponse.create(content, 'application/json')
   await cache.put(key, response)
 }
 
-const mapConcurrent = async <T, U>(
-  values: readonly T[],
-  task: (value: T) => Promise<U>,
-): Promise<readonly U[]> => {
+const mapConcurrent = async <T, U>(values: readonly T[], task: (value: T) => Promise<U>): Promise<readonly U[]> => {
   const results: U[] = Array.from({ length: values.length })
   let nextIndex = 0
   const runNext = async (): Promise<void> => {
@@ -219,12 +191,8 @@ const mapConcurrent = async <T, U>(
   return results
 }
 
-const mapSources = (
-  entries: readonly CachedSource[],
-): Readonly<Record<string, VirtualFile>> => {
-  return Object.fromEntries(
-    entries.map((entry) => [FileSystem.toPath(entry.uri), entry.source]),
-  )
+const mapSources = (entries: readonly CachedSource[]): Readonly<Record<string, VirtualFile>> => {
+  return Object.fromEntries(entries.map((entry) => [FileSystem.toPath(entry.uri), entry.source]))
 }
 
 const decodeBase64 = (content: string): Uint8Array => {
@@ -233,94 +201,53 @@ const decodeBase64 = (content: string): Uint8Array => {
 }
 
 const computeVirtualFileHash = (source: VirtualFile): Promise<string> => {
-  return typeof source === 'string'
-    ? ComputeTextHash.computeTextHash(source)
-    : ComputeTextHash.computeBytesHash(decodeBase64(source.content))
+  return typeof source === 'string' ? ComputeTextHash.computeTextHash(source) : ComputeTextHash.computeBytesHash(decodeBase64(source.content))
 }
 
-const hasValidCachedContent = async (
-  cached: CachedModuleGraph,
-  compiled: CompiledModuleGraph,
-): Promise<boolean> => {
-  const compiledModules = new Map(
-    compiled.modules.map((module) => [module.uri, module.source]),
-  )
-  const compiledFiles = new Map(
-    compiled.files.map((file) => [file.uri, file.source]),
-  )
-  const compiledLazyModules = new Map(
-    compiled.lazyModules.map((module) => [module.uri, module.source]),
-  )
-  const entryModule = cached.modules.find(
-    (module) => module.uri === cached.entry,
-  )
-  if (
-    !entryModule ||
-    (await ComputeTextHash.computeTextHash(compiled.entrySource)) !==
-      entryModule.hash
-  ) {
+const hasValidCachedContent = async (cached: CachedModuleGraph, compiled: CompiledModuleGraph): Promise<boolean> => {
+  const compiledModules = new Map(compiled.modules.map((module) => [module.uri, module.source]))
+  const compiledFiles = new Map(compiled.files.map((file) => [file.uri, file.source]))
+  const compiledLazyModules = new Map(compiled.lazyModules.map((module) => [module.uri, module.source]))
+  const entryModule = cached.modules.find((module) => module.uri === cached.entry)
+  if (!entryModule || (await ComputeTextHash.computeTextHash(compiled.entrySource)) !== entryModule.hash) {
     return false
   }
   const validModules = await mapConcurrent(cached.modules, async (module) => {
     const source = compiledModules.get(module.uri)
-    return (
-      typeof source === 'string' &&
-      (await ComputeTextHash.computeTextHash(source)) === module.compiledHash
-    )
+    return typeof source === 'string' && (await ComputeTextHash.computeTextHash(source)) === module.compiledHash
   })
   if (validModules.includes(false)) {
     return false
   }
-  const validLazyModules = await mapConcurrent(
-    cached.lazyModules,
-    async (module) => {
-      const source = compiledLazyModules.get(module.uri)
-      return (
-        typeof source === 'string' &&
-        (await ComputeTextHash.computeTextHash(source)) === module.hash
-      )
-    },
-  )
+  const validLazyModules = await mapConcurrent(cached.lazyModules, async (module) => {
+    const source = compiledLazyModules.get(module.uri)
+    return typeof source === 'string' && (await ComputeTextHash.computeTextHash(source)) === module.hash
+  })
   if (validLazyModules.includes(false)) {
     return false
   }
   const validFiles = await mapConcurrent(cached.files, async (file) => {
     const source = compiledFiles.get(file.uri)
-    return (
-      source !== undefined &&
-      (await computeVirtualFileHash(source)) === file.hash
-    )
+    return source !== undefined && (await computeVirtualFileHash(source)) === file.hash
   })
   return !validFiles.includes(false)
 }
 
-const computeRevision = (
-  cached: Omit<CachedModuleGraph, 'revision'>,
-): Promise<string> => {
+const computeRevision = (cached: Omit<CachedModuleGraph, 'revision'>): Promise<string> => {
   return ComputeTextHash.computeTextHash(JSON.stringify(cached))
 }
 
-const hasCurrentHashes = async (
-  cached: CachedModuleGraph,
-): Promise<boolean> => {
+const hasCurrentHashes = async (cached: CachedModuleGraph): Promise<boolean> => {
   const { revision, ...revisionInput } = cached
   if ((await computeRevision(revisionInput)) !== revision) {
     return false
   }
   const entries = [...cached.modules, ...cached.lazyModules, ...cached.files]
-  const hashes = await FileSystem.getFileHashes(
-    entries.map((entry) => entry.uri),
-  )
-  return (
-    hashes.length === entries.length &&
-    hashes.every((hash, index) => hash === entries[index].hash)
-  )
+  const hashes = await FileSystem.getFileHashes(entries.map((entry) => entry.uri))
+  return hashes.length === entries.length && hashes.every((hash, index) => hash === entries[index].hash)
 }
 
-const mapResolutionPaths = (
-  resolutions: Readonly<Record<string, string>>,
-  mapPath: (path: string) => string,
-): Readonly<Record<string, string>> => {
+const mapResolutionPaths = (resolutions: Readonly<Record<string, string>>, mapPath: (path: string) => string): Readonly<Record<string, string>> => {
   return Object.fromEntries(
     Object.entries(resolutions).map(([key, resolved]) => {
       const separatorIndex = key.indexOf('\0')
@@ -331,9 +258,7 @@ const mapResolutionPaths = (
   )
 }
 
-export const restore = async (
-  cacheKey: string,
-): Promise<RestoredModuleGraph | undefined> => {
+export const restore = async (cacheKey: string): Promise<RestoredModuleGraph | undefined> => {
   try {
     const cached = await getCachedGraph(cacheKey)
     if (!cached || !(await hasCurrentHashes(cached))) {
@@ -344,18 +269,11 @@ export const restore = async (
       return undefined
     }
     return {
-      deferredFiles: Object.fromEntries(
-        Object.entries(cached.deferredFiles ?? {}).map(([uri, encoding]) => [
-          FileSystem.toPath(uri),
-          encoding,
-        ]),
-      ),
+      deferredFiles: Object.fromEntries(Object.entries(cached.deferredFiles ?? {}).map(([uri, encoding]) => [FileSystem.toPath(uri), encoding])),
       entry: FileSystem.toPath(cached.entry),
       entrySource: compiled.entrySource,
       files: mapSources(compiled.files),
-      lazyModules: mapSources(compiled.lazyModules) as Readonly<
-        Record<string, string>
-      >,
+      lazyModules: mapSources(compiled.lazyModules) as Readonly<Record<string, string>>,
       modules: mapSources(compiled.modules) as Readonly<Record<string, string>>,
       resolutions: mapResolutionPaths(compiled.resolutions, FileSystem.toPath),
     }
@@ -364,47 +282,24 @@ export const restore = async (
   }
 }
 
-export const save = async (
-  cacheKey: string,
-  graph: ModuleGraphToCache,
-): Promise<void> => {
+export const save = async (cacheKey: string, graph: ModuleGraphToCache): Promise<void> => {
   try {
     const modulePaths = Object.keys(graph.moduleSources)
     const lazyModulePaths = Object.keys(graph.lazyModules)
     const filePaths = Object.keys(graph.files)
     const paths = [...modulePaths, ...lazyModulePaths, ...filePaths]
-    const contents = [
-      ...Object.values(graph.moduleSources),
-      ...Object.values(graph.lazyModules),
-      ...Object.values(graph.files),
-    ]
-    if (
-      typeof graph.moduleSources[graph.entry] !== 'string' ||
-      modulePaths.some((path) => typeof graph.modules[path] !== 'string')
-    ) {
+    const contents = [...Object.values(graph.moduleSources), ...Object.values(graph.lazyModules), ...Object.values(graph.files)]
+    if (typeof graph.moduleSources[graph.entry] !== 'string' || modulePaths.some((path) => typeof graph.modules[path] !== 'string')) {
       return
     }
     const hashes = await FileSystem.getFileHashes(paths)
     const contentHashes = await mapConcurrent(contents, computeVirtualFileHash)
-    if (
-      hashes.length !== paths.length ||
-      hashes.some(
-        (hash, index) => hash === null || hash !== contentHashes[index],
-      )
-    ) {
+    if (hashes.length !== paths.length || hashes.some((hash, index) => hash === null || hash !== contentHashes[index])) {
       return
     }
-    const moduleHashes = hashes.slice(
-      0,
-      modulePaths.length,
-    ) as readonly string[]
-    const lazyModuleHashes = hashes.slice(
-      modulePaths.length,
-      modulePaths.length + lazyModulePaths.length,
-    ) as readonly string[]
-    const fileHashes = hashes.slice(
-      modulePaths.length + lazyModulePaths.length,
-    ) as readonly string[]
+    const moduleHashes = hashes.slice(0, modulePaths.length) as readonly string[]
+    const lazyModuleHashes = hashes.slice(modulePaths.length, modulePaths.length + lazyModulePaths.length) as readonly string[]
+    const fileHashes = hashes.slice(modulePaths.length + lazyModulePaths.length) as readonly string[]
     const compiledHashes = await mapConcurrent(
       modulePaths.map((path) => graph.modules[path]),
       ComputeTextHash.computeTextHash,
@@ -423,12 +318,7 @@ export const save = async (
       uri: FileSystem.toUri(path),
     }))
     const revisionInput = {
-      deferredFiles: Object.fromEntries(
-        Object.entries(graph.deferredFiles ?? {}).map(([path, encoding]) => [
-          FileSystem.toUri(path),
-          encoding,
-        ]),
-      ),
+      deferredFiles: Object.fromEntries(Object.entries(graph.deferredFiles ?? {}).map(([path, encoding]) => [FileSystem.toUri(path), encoding])),
       entry: FileSystem.toUri(graph.entry),
       files,
       lazyModules,
@@ -464,14 +354,8 @@ export const save = async (
 
 export const remove = async (cacheKey: string): Promise<void> => {
   try {
-    const [cache, compiledCache] = await Promise.all([
-      caches.open(CacheName),
-      caches.open(CompiledCacheName),
-    ])
-    await Promise.all([
-      cache.delete(getCacheKey(cacheKey)),
-      compiledCache.delete(getCompiledCacheKey(cacheKey)),
-    ])
+    const [cache, compiledCache] = await Promise.all([caches.open(CacheName), caches.open(CompiledCacheName)])
+    await Promise.all([cache.delete(getCacheKey(cacheKey)), compiledCache.delete(getCompiledCacheKey(cacheKey))])
   } catch {
     // Persistent caching is an optimization; stale entries are also guarded by hashes.
   }

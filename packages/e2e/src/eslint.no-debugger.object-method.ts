@@ -4,14 +4,10 @@ export const name = 'eslint.no-debugger.object-method'
 
 const expectedDiagnostics = [{ source: 'no-debugger', type: 'error' }]
 
-export const test: Test = async ({ Command, FileSystem, Main }) => {
+export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   await FileSystem.setFiles([
@@ -27,7 +23,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
   const uri = `${tmpDir}/test.js`
   const text = 'const object = { run() { debugger } }; object.run()'
   await FileSystem.writeFile(uri, text)
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   await Main.openUri(uri)
 
   const diagnostics = (await Command.executeExtensionCommand('eslint.lint', {
@@ -38,9 +34,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     source,
     type,
   }))
-  if (
-    JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)
-  ) {
+  if (JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)) {
     throw new Error(`Unexpected diagnostics: ${JSON.stringify(diagnostics)}`)
   }
 }

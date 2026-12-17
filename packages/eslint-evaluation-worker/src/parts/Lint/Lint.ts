@@ -1,10 +1,7 @@
 import type { ESLint, Linter } from 'eslint'
 import type { LoadedSuppressions } from '../ApplySuppressions/ApplySuppressions.ts'
 import type { EslintModule } from '../LoadEslint/LoadEslint.ts'
-import type {
-  EvaluatedModuleGraph,
-  ModuleCompatibilityRuntime,
-} from '../ModuleRuntime/ModuleRuntime.ts'
+import type { EvaluatedModuleGraph, ModuleCompatibilityRuntime } from '../ModuleRuntime/ModuleRuntime.ts'
 import * as ApplySuppressions from '../ApplySuppressions/ApplySuppressions.ts'
 import * as Path from '../Path/Path.ts'
 
@@ -77,12 +74,7 @@ export const clearCache = (): void => {
 }
 
 const isNoMatchingConfigMessage = (message: LintMessage): boolean => {
-  return (
-    message.ruleId === null &&
-    message.line === 0 &&
-    message.column === 0 &&
-    message.message.startsWith('No matching configuration found')
-  )
+  return message.ruleId === null && message.line === 0 && message.column === 0 && message.message.startsWith('No matching configuration found')
 }
 
 const defaultConfig = {
@@ -141,11 +133,7 @@ const toNativeAbsolutePath = (filePath: string): string => {
   return `${drive}${filePath.replaceAll('/', '\\')}`
 }
 
-const createModernEngine = (
-  Eslint: EslintConstructor,
-  baseDirectory: string,
-  config: Linter.Config[],
-): InstanceType<EslintConstructor> => {
+const createModernEngine = (Eslint: EslintConstructor, baseDirectory: string, config: Linter.Config[]): InstanceType<EslintConstructor> => {
   const options = {
     applySuppressions: false,
     cwd: baseDirectory,
@@ -155,13 +143,8 @@ const createModernEngine = (
   try {
     return new Eslint(options)
   } catch (error) {
-    if (
-      error instanceof Error &&
-      /applySuppressions/.test(error.message) &&
-      /unknown|invalid/i.test(error.message)
-    ) {
-      const { applySuppressions: _applySuppressions, ...legacyOptions } =
-        options
+    if (error instanceof Error && /applySuppressions/.test(error.message) && /unknown|invalid/i.test(error.message)) {
+      const { applySuppressions: _applySuppressions, ...legacyOptions } = options
       return new Eslint(legacyOptions)
     }
     throw error
@@ -175,13 +158,8 @@ const createContextFromLoadedConfig = (
   compatibilityRuntime?: ModuleCompatibilityRuntime,
   prepareTypeScriptLibraries?: EvaluatedModuleGraph['prepareTypeScriptLibraries'],
 ): LintContext => {
-  const config = (
-    Array.isArray(loadedConfig) ? loadedConfig : [loadedConfig]
-  ) as Linter.Config[]
-  if (
-    typeof eslint.ESLint === 'function' &&
-    getMajorVersion(eslint.ESLint) >= 9
-  ) {
+  const config = (Array.isArray(loadedConfig) ? loadedConfig : [loadedConfig]) as Linter.Config[]
+  if (typeof eslint.ESLint === 'function' && getMajorVersion(eslint.ESLint) >= 9) {
     return {
       baseDirectory,
       compatibilityRuntime,
@@ -207,25 +185,12 @@ const createContextFromLoadedConfig = (
   }
 }
 
-const createContext = (
-  graph: EvaluatedModuleGraph | undefined,
-  baseDirectory: string,
-  eslint: EslintModule,
-): LintContext => {
+const createContext = (graph: EvaluatedModuleGraph | undefined, baseDirectory: string, eslint: EslintModule): LintContext => {
   const loadedConfig = graph ? graph.exports : defaultConfig
-  return createContextFromLoadedConfig(
-    loadedConfig,
-    baseDirectory,
-    eslint,
-    graph?.compatibilityRuntime,
-    graph?.prepareTypeScriptLibraries,
-  )
+  return createContextFromLoadedConfig(loadedConfig, baseDirectory, eslint, graph?.compatibilityRuntime, graph?.prepareTypeScriptLibraries)
 }
 
-const getContextMap = (
-  graph: EvaluatedModuleGraph | undefined,
-  baseDirectory: string,
-): WeakMap<EslintModule, LintContext> => {
+const getContextMap = (graph: EvaluatedModuleGraph | undefined, baseDirectory: string): WeakMap<EslintModule, LintContext> => {
   const contexts = graph ? graphContexts : defaultContexts
   const key = graph?.id ?? baseDirectory
   let contextMap = contexts.get(key)
@@ -236,11 +201,7 @@ const getContextMap = (
   return contextMap
 }
 
-const getContext = (
-  graph: EvaluatedModuleGraph | undefined,
-  baseDirectory: string,
-  eslint: EslintModule,
-): LintContext => {
+const getContext = (graph: EvaluatedModuleGraph | undefined, baseDirectory: string, eslint: EslintModule): LintContext => {
   const contexts = getContextMap(graph, baseDirectory)
   const cached = contexts.get(eslint)
   if (cached) {
@@ -251,20 +212,11 @@ const getContext = (
   return context
 }
 
-const lintWithContext = async (
-  context: LintContext,
-  text: string,
-  filePath: string,
-): Promise<readonly LintMessage[]> => {
+const lintWithContext = async (context: LintContext, text: string, filePath: string): Promise<readonly LintMessage[]> => {
   if (context.type === 'modern') {
     if (context.prepareTypeScriptLibraries) {
       const config = await context.engine.calculateConfigForFile(filePath)
-      await context.prepareTypeScriptLibraries(
-        text,
-        filePath,
-        context.baseDirectory,
-        config?.languageOptions?.parserOptions ?? {},
-      )
+      await context.prepareTypeScriptLibraries(text, filePath, context.baseDirectory, config?.languageOptions?.parserOptions ?? {})
     }
     const results = await context.engine.lintText(text, {
       filePath,
@@ -274,20 +226,13 @@ const lintWithContext = async (
   }
   if (context.prepareTypeScriptLibraries) {
     for (const config of context.config) {
-      await context.prepareTypeScriptLibraries(
-        text,
-        filePath,
-        context.baseDirectory,
-        config?.languageOptions?.parserOptions ?? {},
-      )
+      await context.prepareTypeScriptLibraries(text, filePath, context.baseDirectory, config?.languageOptions?.parserOptions ?? {})
     }
   }
   return context.engine.verify(text, context.config, { filename: filePath })
 }
 
-const filterCspellRules = (
-  config: readonly Linter.Config[],
-): Linter.Config[] => {
+const filterCspellRules = (config: readonly Linter.Config[]): Linter.Config[] => {
   return config.map((entry) => {
     if (!entry || typeof entry !== 'object' || !entry.rules) {
       return entry
@@ -301,11 +246,7 @@ const filterCspellRules = (
 }
 
 const compareLintMessages = (a: LintMessage, b: LintMessage): number => {
-  return (
-    a.line - b.line ||
-    a.column - b.column ||
-    String(a.ruleId).localeCompare(String(b.ruleId))
-  )
+  return a.line - b.line || a.column - b.column || String(a.ruleId).localeCompare(String(b.ruleId))
 }
 
 const lintWithCompatibility = async (
@@ -321,25 +262,13 @@ const lintWithCompatibility = async (
     return messages
   }
   await runtime.flush()
-  const cspellContext = createContextFromLoadedConfig(
-    filterCspellRules(context.config),
-    baseDirectory,
-    eslint,
-  )
+  const cspellContext = createContextFromLoadedConfig(filterCspellRules(context.config), baseDirectory, eslint)
   const cspellMessages = await lintWithContext(cspellContext, text, filePath)
   return [...messages, ...cspellMessages].toSorted(compareLintMessages)
 }
 
-const toLintResults = (
-  messages: readonly LintMessage[],
-  linterFilePath: string,
-  loadedSuppressions?: LoadedSuppressions,
-): LintResult[] => {
-  const unsuppressedMessages = ApplySuppressions.applySuppressions(
-    messages,
-    linterFilePath,
-    loadedSuppressions,
-  )
+const toLintResults = (messages: readonly LintMessage[], linterFilePath: string, loadedSuppressions?: LoadedSuppressions): LintResult[] => {
+  const unsuppressedMessages = ApplySuppressions.applySuppressions(messages, linterFilePath, loadedSuppressions)
   return unsuppressedMessages
     .filter((message) => !isNoMatchingConfigMessage(message))
     .map((message) => ({
@@ -369,9 +298,7 @@ const getLintPaths = (
 } => {
   const linterFilePath = Path.toFileSystemPath(filePath)
   const nativeLinterFilePath = toNativeAbsolutePath(linterFilePath)
-  const baseDirectory = Path.dirname(
-    graph ? Path.toFileSystemPath(graph.entry) : linterFilePath,
-  )
+  const baseDirectory = Path.dirname(graph ? Path.toFileSystemPath(graph.entry) : linterFilePath)
   return {
     linterFilePath,
     nativeBaseDirectory: toNativeAbsolutePath(baseDirectory),
@@ -386,16 +313,9 @@ export const lint = async (
   eslint: EslintModule,
   loadedSuppressions?: LoadedSuppressions,
 ): Promise<LintResult[]> => {
-  const { linterFilePath, nativeBaseDirectory, nativeLinterFilePath } =
-    getLintPaths(filePath, graph)
+  const { linterFilePath, nativeBaseDirectory, nativeLinterFilePath } = getLintPaths(filePath, graph)
   const context = getContext(graph, nativeBaseDirectory, eslint)
-  const messages = await lintWithCompatibility(
-    context,
-    text,
-    nativeLinterFilePath,
-    nativeBaseDirectory,
-    eslint,
-  )
+  const messages = await lintWithCompatibility(context, text, nativeLinterFilePath, nativeBaseDirectory, eslint)
   return toLintResults(messages, linterFilePath, loadedSuppressions)
 }
 
@@ -406,8 +326,7 @@ export const lintWithStats = async (
   eslint: EslintModule,
   loadedSuppressions?: LoadedSuppressions,
 ): Promise<LintPerformanceTrace> => {
-  const { linterFilePath, nativeBaseDirectory, nativeLinterFilePath } =
-    getLintPaths(filePath, graph)
+  const { linterFilePath, nativeBaseDirectory, nativeLinterFilePath } = getLintPaths(filePath, graph)
   const configEvaluationStart = now()
   let context: LintContext
   try {
@@ -428,18 +347,8 @@ export const lintWithStats = async (
   }
   const lintStart = now()
   try {
-    const messages = await lintWithCompatibility(
-      context,
-      text,
-      nativeLinterFilePath,
-      nativeBaseDirectory,
-      eslint,
-    )
-    const diagnostics = toLintResults(
-      messages,
-      linterFilePath,
-      loadedSuppressions,
-    )
+    const messages = await lintWithCompatibility(context, text, nativeLinterFilePath, nativeBaseDirectory, eslint)
+    const diagnostics = toLintResults(messages, linterFilePath, loadedSuppressions)
     return {
       configEvaluation,
       lint: {

@@ -1,9 +1,7 @@
 import { buildSync } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 
-const entryPoint = fileURLToPath(
-  import.meta.resolve('@lvce-editor/node-shims/banner'),
-)
+const entryPoint = fileURLToPath(import.meta.resolve('@lvce-editor/node-shims/banner'))
 
 export const getNodeShimsBanner = (): string => {
   const result = buildSync({

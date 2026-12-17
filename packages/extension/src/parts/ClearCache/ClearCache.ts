@@ -32,29 +32,18 @@ const defaultDependencies: Dependencies = {
   getCacheNames: () => caches.keys(),
 }
 
-const clearPersistentCaches = async (
-  dependencies: Dependencies,
-): Promise<void> => {
+const clearPersistentCaches = async (dependencies: Dependencies): Promise<void> => {
   const cacheNames = await dependencies.getCacheNames()
-  await Promise.all(
-    cacheNames
-      .filter((name) => name.startsWith(CacheNamePrefix))
-      .map((name) => dependencies.deleteCache(name)),
-  )
+  await Promise.all(cacheNames.filter((name) => name.startsWith(CacheNamePrefix)).map((name) => dependencies.deleteCache(name)))
 }
 
-export const clearCacheWithDependencies = async (
-  dependencies: Dependencies,
-): Promise<void> => {
+export const clearCacheWithDependencies = async (dependencies: Dependencies): Promise<void> => {
   dependencies.clearConfigDiscoveryCache()
   dependencies.clearFileHashCache()
   dependencies.clearLintResultCache()
   dependencies.clearModuleResolutionCache()
   dependencies.clearSuppressionsCache()
-  await Promise.all([
-    dependencies.clearEvaluationCache(),
-    clearPersistentCaches(dependencies),
-  ])
+  await Promise.all([dependencies.clearEvaluationCache(), clearPersistentCaches(dependencies)])
   dependencies.clearFileContentCache()
 }
 

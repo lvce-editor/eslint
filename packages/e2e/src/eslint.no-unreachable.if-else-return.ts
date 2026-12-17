@@ -4,14 +4,10 @@ export const name = 'eslint.no-unreachable.if-else-return'
 
 const expectedDiagnostics = [{ source: 'no-unreachable', type: 'error' }]
 
-export const test: Test = async ({ Command, FileSystem, Main }) => {
+export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   await FileSystem.setFiles([
@@ -25,10 +21,9 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     },
   ])
   const uri = `${tmpDir}/test.js`
-  const text =
-    'function run(value) { if (value) { return 1 } else { return 2 } 3 } run(true)'
+  const text = 'function run(value) { if (value) { return 1 } else { return 2 } 3 } run(true)'
   await FileSystem.writeFile(uri, text)
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   await Main.openUri(uri)
 
   const diagnostics = (await Command.executeExtensionCommand('eslint.lint', {
@@ -39,9 +34,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     source,
     type,
   }))
-  if (
-    JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)
-  ) {
+  if (JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)) {
     throw new Error(`Unexpected diagnostics: ${JSON.stringify(diagnostics)}`)
   }
 }

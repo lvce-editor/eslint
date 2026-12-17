@@ -14,10 +14,7 @@
       "type": "web-worker",
       "name": "ESLint Evaluation Worker",
       "url": "dist/eslintEvaluationWorkerMain.js",
-      "contentSecurityPolicy": [
-        "default-src 'none'",
-        "script-src 'self' 'unsafe-eval'"
-      ]
+      "contentSecurityPolicy": ["default-src 'none'", "script-src 'self' 'unsafe-eval'"]
     },
     {
       "id": "builtin.eslint.module-resolution-worker",

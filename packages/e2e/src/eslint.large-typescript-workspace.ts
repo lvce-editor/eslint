@@ -2,13 +2,10 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.large-typescript-workspace'
 
-export const test: Test = async ({ Command, FileSystem, Main }) => {
-  const workspaceUri = `file://${new URL(
-    '../fixtures/large-typescript-workspace',
-    import.meta.url,
-  ).pathname.replace(/^\/remote/, '')}`
+export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
+  const workspaceUri = `file://${new URL('../fixtures/large-typescript-workspace', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/src/test.ts`
-  await Command.execute('Workspace.setUri', workspaceUri)
+  await Workspace.setUri(workspaceUri)
   await Main.openUri(uri)
 
   const text = await FileSystem.readFile(uri)

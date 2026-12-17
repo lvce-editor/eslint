@@ -34,10 +34,7 @@ const disableCache = (current: CacheState, error: unknown): void => {
   }
   current.disabled = true
   current.cachePromise = undefined
-  Logger.warn(
-    'ESLint file cache is unavailable; using direct file reads until the cache is cleared or the extension restarts.',
-    error,
-  )
+  Logger.warn('ESLint file cache is unavailable; using direct file reads until the cache is cleared or the extension restarts.', error)
 }
 
 export const getText = async (hash: string): Promise<string | undefined> => {
@@ -50,19 +47,12 @@ export const getText = async (hash: string): Promise<string | undefined> => {
     const response = await cache.match(getKey(hash))
     return response ? await CacheResponse.readText(response) : undefined
   } catch (error) {
-    disableCache(
-      current,
-      new VError(error, `Failed to read ESLint file cache entry ${hash}`),
-    )
+    disableCache(current, new VError(error, `Failed to read ESLint file cache entry ${hash}`))
     return undefined
   }
 }
 
-export const setText = async (
-  hash: string,
-  content: string,
-  contentType = 'application/javascript',
-): Promise<void> => {
+export const setText = async (hash: string, content: string, contentType = 'application/javascript'): Promise<void> => {
   const { current } = state
   try {
     const cache = await getCache(current)

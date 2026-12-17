@@ -11,35 +11,22 @@ import {
   type TypeScriptCompiler,
 } from '../src/parts/PrepareTypeScriptLibraries/PrepareTypeScriptLibraries.ts'
 
-const libraryDirectory = dirname(
-  createRequire(import.meta.url).resolve('typescript'),
-)
+const libraryDirectory = dirname(createRequire(import.meta.url).resolve('typescript'))
 const compilerPath = '/workspace/node_modules/typescript/lib/typescript.js'
 const libraryPrefix = '/workspace/node_modules/typescript/lib/'
 
-const prepare = async (
-  options: ParserOptions,
-  configs: Record<string, string> = {},
-  text = 'const value = 1',
-) => {
+const prepare = async (options: ParserOptions, configs: Record<string, string> = {}, text = 'const value = 1') => {
   const available: Record<string, string> = {
     '/workspace/file.ts': text,
     ...configs,
   }
   for (const name of readdirSync(libraryDirectory)) {
-    if (/^lib.*\.d\.ts$/.test(name))
-      available[`${libraryPrefix}${name}`] = readFileSync(
-        join(libraryDirectory, name),
-        'utf8',
-      )
+    if (/^lib.*\.d\.ts$/.test(name)) available[`${libraryPrefix}${name}`] = readFileSync(join(libraryDirectory, name), 'utf8')
   }
   const files: Record<string, string> = { '/workspace/file.ts': text }
   const directories = new Map<string, NonNullable<FileResult['entries']>>()
   const requests: unknown[] = []
-  const exists = (path: string) =>
-    Object.keys(available).some((file) =>
-      file.startsWith(`${path.replace(/\/$/, '')}/`),
-    )
+  const exists = (path: string) => Object.keys(available).some((file) => file.startsWith(`${path.replace(/\/$/, '')}/`))
   await prepareTypeScriptLibraries(
     ts as unknown as TypeScriptCompiler,
     {
@@ -53,12 +40,8 @@ const prepare = async (
       entries: (path) => {
         const entries = directories.get(path) ?? []
         return {
-          directories: entries
-            .filter((entry) => entry.isDirectory)
-            .map((entry) => entry.name),
-          files: entries
-            .filter((entry) => entry.isFile)
-            .map((entry) => entry.name),
+          directories: entries.filter((entry) => entry.isDirectory).map((entry) => entry.name),
+          files: entries.filter((entry) => entry.isFile).map((entry) => entry.name),
         }
       },
       fileExists: (path) => Object.hasOwn(files, path),
@@ -74,10 +57,7 @@ const prepare = async (
       return batch.map(({ kind, path }) => {
         const isFile = Object.hasOwn(available, path)
         const isDirectory = exists(path)
-        const entries = new Map<
-          string,
-          NonNullable<FileResult['entries']>[number]
-        >()
+        const entries = new Map<string, NonNullable<FileResult['entries']>[number]>()
         if (kind === 'directory')
           for (const file of Object.keys(available)) {
             const prefix = `${path.replace(/\/$/, '')}/`
@@ -118,11 +98,7 @@ const config = (compilerOptions: unknown) => ({
 })
 
 test('syntax-only and supplied programs do not read declarations', async () => {
-  for (const options of [
-    {},
-    { project: false },
-    { programs: [{}], project: './tsconfig.json' },
-  ]) {
+  for (const options of [{}, { project: false }, { programs: [{}], project: './tsconfig.json' }]) {
     const result = await prepare(options)
     expect(result.requests).toEqual([])
   }
@@ -138,10 +114,7 @@ test('default compiler libraries preserve DOM and exclude WebWorker', async () =
 })
 
 test('explicit libraries follow transitive reference-lib dependencies', async () => {
-  const result = await prepare(
-    { project: true },
-    config({ lib: ['es2020'], types: [] }),
-  )
+  const result = await prepare({ project: true }, config({ lib: ['es2020'], types: [] }))
   expect(result.libraries).toContain('lib.es2020.d.ts')
   expect(result.libraries).toContain('lib.es2019.d.ts')
   expect(result.libraries).toContain('lib.es5.d.ts')
@@ -161,10 +134,7 @@ test('WebWorker libs and document reference-lib directives remain available', as
 })
 
 test('noLib omits libraries', async () => {
-  const result = await prepare(
-    { project: './tsconfig.json' },
-    config({ noLib: true, types: [] }),
-  )
+  const result = await prepare({ project: './tsconfig.json' }, config({ noLib: true, types: [] }))
   expect(result.libraries).toEqual([])
 })
 
@@ -172,10 +142,8 @@ test('library discovery releases ambient type inputs and preserves project libra
   const result = await prepare(
     { project: './tsconfig.json' },
     {
-      '/workspace/node_modules/@types/extra/index.d.ts':
-        'declare const unrelatedAmbient: string',
-      '/workspace/other.ts':
-        '/// <reference lib="dom" />\nexport const unrelated = 1',
+      '/workspace/node_modules/@types/extra/index.d.ts': 'declare const unrelatedAmbient: string',
+      '/workspace/other.ts': '/// <reference lib="dom" />\nexport const unrelated = 1',
       '/workspace/tsconfig.json': JSON.stringify({
         compilerOptions: { lib: ['es5'], types: ['extra'] },
         files: ['file.ts', 'other.ts'],
@@ -185,9 +153,7 @@ test('library discovery releases ambient type inputs and preserves project libra
   expect(result.libraries).toContain('lib.es5.d.ts')
   expect(result.libraries).toContain('lib.dom.d.ts')
   expect(result.files['/workspace/other.ts']).toContain('reference lib="dom"')
-  expect(
-    result.files['/workspace/node_modules/@types/extra/index.d.ts'],
-  ).toBeUndefined()
+  expect(result.files['/workspace/node_modules/@types/extra/index.d.ts']).toBeUndefined()
   expect(result.requests).toContainEqual({
     kind: 'read',
     path: '/workspace/other.ts',
@@ -198,12 +164,9 @@ test('target and inherited package configs use TypeScript semantics', async () =
   const result = await prepare(
     { project: './tsconfig.json' },
     {
-      '/workspace/node_modules/@configs/base/base.json':
-        '{"compilerOptions":{"target":"es2020","types":[]}}',
-      '/workspace/node_modules/@configs/base/package.json':
-        '{"tsconfig":"base.json"}',
-      '/workspace/tsconfig.json':
-        '{"extends":"@configs/base","files":["file.ts"]}',
+      '/workspace/node_modules/@configs/base/base.json': '{"compilerOptions":{"target":"es2020","types":[]}}',
+      '/workspace/node_modules/@configs/base/package.json': '{"tsconfig":"base.json"}',
+      '/workspace/tsconfig.json': '{"extends":"@configs/base","files":["file.ts"]}',
     },
   )
   expect(result.libraries).toContain('lib.es2020.full.d.ts')
@@ -212,14 +175,10 @@ test('target and inherited package configs use TypeScript semantics', async () =
 })
 
 test('project glob and projectService find inherited configs', async () => {
-  for (const options of [
-    { project: './tsconfig*.json' },
-    { projectService: true },
-  ]) {
+  for (const options of [{ project: './tsconfig*.json' }, { projectService: true }]) {
     const result = await prepare(options, {
       '/workspace/base.json': '{"compilerOptions":{"lib":["es5"],"types":[]}}',
-      '/workspace/tsconfig.json':
-        '{"extends":"./base.json","files":["file.ts"]}',
+      '/workspace/tsconfig.json': '{"extends":"./base.json","files":["file.ts"]}',
     })
     expect(result.libraries).toContain('lib.es5.d.ts')
     expect(result.libraries).not.toContain('lib.dom.d.ts')
@@ -232,8 +191,7 @@ test('custom lib overrides replace built-in libraries when configured', async ()
     { project: './tsconfig.json' },
     {
       ...config({ lib: ['es5', 'dom'], libReplacement: true, types: [] }),
-      '/workspace/node_modules/@typescript/lib-dom/package.json':
-        '{"name":"@typescript/lib-dom","types":"index.d.ts"}',
+      '/workspace/node_modules/@typescript/lib-dom/package.json': '{"name":"@typescript/lib-dom","types":"index.d.ts"}',
       [customPath]: 'interface CustomDocument { custom: true }',
     },
   )

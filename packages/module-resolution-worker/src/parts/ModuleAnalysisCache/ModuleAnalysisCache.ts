@@ -21,20 +21,13 @@ const setCachedValue = async (key: string, value: unknown): Promise<void> => {
   try {
     const content = JSON.stringify(value)
     const cache = await caches.open(CacheName)
-    await cache.put(
-      getCacheKey(key),
-      await CacheResponse.create(content, 'application/json'),
-    )
+    await cache.put(getCacheKey(key), await CacheResponse.create(content, 'application/json'))
   } catch {
     // Persistent caching is an optimization; analysis remains the fallback.
   }
 }
 
-const loadOrCompute = async <T>(
-  key: string,
-  isValue: (value: unknown) => value is T,
-  compute: () => T | Promise<T>,
-): Promise<T> => {
+const loadOrCompute = async <T>(key: string, isValue: (value: unknown) => value is T, compute: () => T | Promise<T>): Promise<T> => {
   const cached = await getCachedValue(key)
   if (isValue(cached)) {
     return cached
@@ -44,11 +37,7 @@ const loadOrCompute = async <T>(
   return value
 }
 
-export const getOrCompute = async <T>(
-  key: string,
-  isValue: (value: unknown) => value is T,
-  compute: () => T | Promise<T>,
-): Promise<T> => {
+export const getOrCompute = async <T>(key: string, isValue: (value: unknown) => value is T, compute: () => T | Promise<T>): Promise<T> => {
   const existing = pending.get(key)
   if (existing) {
     return existing as Promise<T>

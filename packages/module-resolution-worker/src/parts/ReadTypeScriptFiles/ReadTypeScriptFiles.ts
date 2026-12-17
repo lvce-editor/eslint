@@ -14,9 +14,7 @@ export interface FileResult extends FileRequest {
 }
 
 // Deliberately do not cache contents here: the evaluator owns the selected files.
-export const readTypeScriptFiles = async (
-  requests: readonly FileRequest[],
-): Promise<readonly FileResult[]> => {
+export const readTypeScriptFiles = async (requests: readonly FileRequest[]): Promise<readonly FileResult[]> => {
   if (requests.length > 10_000) {
     throw new Error('Too many TypeScript filesystem requests')
   }

@@ -5,14 +5,10 @@ export const name = 'eslint.config-json-import'
 // The standalone runner does not provide the installed ESLint extension and workspace package fixture.
 export const skip = 1
 
-export const test: Test = async ({ Command, FileSystem, Main }) => {
+export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   await FileSystem.setFiles([
@@ -36,7 +32,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     },
     { content: `if (true) console.log('x')`, uri: `${tmpDir}/test.js` },
   ])
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   await Main.openUri(`${tmpDir}/test.js`)
 
   const uri = `${tmpDir}/test.js`
@@ -49,10 +45,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     readonly severity: string
     readonly source: string
   }[]
-  if (
-    diagnostics.length !== 1 ||
-    diagnostics[0].source !== 'no-constant-condition'
-  ) {
+  if (diagnostics.length !== 1 || diagnostics[0].source !== 'no-constant-condition') {
     throw new Error(`Unexpected diagnostics: ${JSON.stringify(diagnostics)}`)
   }
 }

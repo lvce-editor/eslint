@@ -29,17 +29,10 @@ const resolutionStats = {
 
 test('uses the last linted document when the active document command is unavailable', async () => {
   const executeCommand = jest.fn(async () => {
-    throw new Error(
-      'Command "GetActiveEditor.getTextDocument" not found (renderer worker)',
-    )
+    throw new Error('Command "GetActiveEditor.getTextDocument" not found (renderer worker)')
   })
 
-  await expect(
-    ShowPerformanceTrace.getActiveTextDocumentWithDependencies(
-      executeCommand,
-      () => document,
-    ),
-  ).resolves.toEqual(document)
+  await expect(ShowPerformanceTrace.getActiveTextDocumentWithDependencies(executeCommand, () => document)).resolves.toEqual(document)
 })
 
 test('does not use a stale document when the active document command reports no editor', async () => {
@@ -52,21 +45,16 @@ test('does not use a stale document when the active document command reports no 
 })
 
 test('preserves unexpected active document errors in the trace', async () => {
-  const openTrace = jest.fn<
-    (trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>
-  >(async () => {})
-  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(
-    undefined,
-    {
-      findEslintConfig: async () => configDiscovery,
-      getActiveTextDocument: async () => {
-        throw new Error('active editor failed')
-      },
-      lint: async () => ({}),
-      loadSuppressions: async () => undefined,
-      openTrace,
+  const openTrace = jest.fn<(trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>>(async () => {})
+  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(undefined, {
+    findEslintConfig: async () => configDiscovery,
+    getActiveTextDocument: async () => {
+      throw new Error('active editor failed')
     },
-  )
+    lint: async () => ({}),
+    loadSuppressions: async () => undefined,
+    openTrace,
+  })
 
   expect(trace.error).toMatchObject({
     details: { message: 'active editor failed' },
@@ -76,29 +64,24 @@ test('preserves unexpected active document errors in the trace', async () => {
 })
 
 test('resolves the active document and opens a successful performance trace', async () => {
-  const openTrace = jest.fn<
-    (trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>
-  >(async () => {})
-  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(
-    undefined,
-    {
-      findEslintConfig: async () => configDiscovery,
-      getActiveTextDocument: async () => document,
-      lint: async () => ({
-        configEvaluation: { durationMs: 3 },
-        configResolution: resolutionStats,
-        eslintEvaluation: { durationMs: 4 },
-        eslintResolution: resolutionStats,
-        lint: {
-          diagnosticCount: 0,
-          diagnostics: [],
-          durationMs: 5,
-        },
-      }),
-      loadSuppressions: async () => undefined,
-      openTrace,
-    },
-  )
+  const openTrace = jest.fn<(trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>>(async () => {})
+  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(undefined, {
+    findEslintConfig: async () => configDiscovery,
+    getActiveTextDocument: async () => document,
+    lint: async () => ({
+      configEvaluation: { durationMs: 3 },
+      configResolution: resolutionStats,
+      eslintEvaluation: { durationMs: 4 },
+      eslintResolution: resolutionStats,
+      lint: {
+        diagnosticCount: 0,
+        diagnostics: [],
+        durationMs: 5,
+      },
+    }),
+    loadSuppressions: async () => undefined,
+    openTrace,
+  })
 
   expect(trace.error).toBeUndefined()
   expect(trace.fresh).toBe(true)
@@ -114,13 +97,9 @@ test('resolves the active document and opens a successful performance trace', as
   expect(trace.configResolution?.files[0].durationMs).toBeCloseTo(1.235)
   expect(trace.configResolution?.totalContentSize).toBe('20 B')
   expect(trace.eslintResolution?.totalContentSize).toBe('20 B')
-  expect(trace.configResolution?.files[0].uri).toBe(
-    'file:///workspace/eslint.config.js',
-  )
+  expect(trace.configResolution?.files[0].uri).toBe('file:///workspace/eslint.config.js')
   expect('path' in trace.configResolution!.files[0]).toBe(false)
-  expect(trace.eslintResolution?.files[0].uri).toBe(
-    'file:///workspace/eslint.config.js',
-  )
+  expect(trace.eslintResolution?.files[0].uri).toBe('file:///workspace/eslint.config.js')
   expect('path' in trace.eslintResolution!.files[0]).toBe(false)
   expect(trace.lint?.durationMs).toBe(5)
   expect(openTrace).toHaveBeenCalledWith(trace)
@@ -145,53 +124,39 @@ test('preserves file system provider schemes in performance trace uris', async (
       },
     ],
   }
-  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(
-    providerDocument,
-    {
-      findEslintConfig: async () => providerConfigDiscovery,
-      getActiveTextDocument: async () => undefined,
-      lint: async () => ({
-        configResolution: providerResolutionStats,
-        eslintResolution: providerResolutionStats,
-      }),
-      loadSuppressions: async () => undefined,
-      openTrace: async () => {},
-    },
-  )
+  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(providerDocument, {
+    findEslintConfig: async () => providerConfigDiscovery,
+    getActiveTextDocument: async () => undefined,
+    lint: async () => ({
+      configResolution: providerResolutionStats,
+      eslintResolution: providerResolutionStats,
+    }),
+    loadSuppressions: async () => undefined,
+    openTrace: async () => {},
+  })
 
   expect(trace.file.uri).toBe(providerDocument.uri)
   expect(trace.configPath).toBe(providerConfigDiscovery.configPath)
-  expect(trace.configDiscovery?.directories).toEqual(
-    providerConfigDiscovery.directories,
-  )
-  expect(trace.configResolution?.files[0].uri).toBe(
-    providerResolutionStats.files[0].path,
-  )
+  expect(trace.configDiscovery?.directories).toEqual(providerConfigDiscovery.directories)
+  expect(trace.configResolution?.files[0].uri).toBe(providerResolutionStats.files[0].path)
   expect('path' in trace.configResolution!.files[0]).toBe(false)
-  expect(trace.eslintResolution?.files[0].uri).toBe(
-    providerResolutionStats.files[0].path,
-  )
+  expect(trace.eslintResolution?.files[0].uri).toBe(providerResolutionStats.files[0].path)
   expect('path' in trace.eslintResolution!.files[0]).toBe(false)
 })
 
 test('opens a trace error when no config is found', async () => {
-  const openTrace = jest.fn<
-    (trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>
-  >(async () => {})
+  const openTrace = jest.fn<(trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>>(async () => {})
   const lint = jest.fn(async () => ({}))
-  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(
-    document,
-    {
-      findEslintConfig: async () => ({
-        ...configDiscovery,
-        configPath: null,
-      }),
-      getActiveTextDocument: async () => undefined,
-      lint,
-      loadSuppressions: async () => undefined,
-      openTrace,
-    },
-  )
+  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(document, {
+    findEslintConfig: async () => ({
+      ...configDiscovery,
+      configPath: null,
+    }),
+    getActiveTextDocument: async () => undefined,
+    lint,
+    loadSuppressions: async () => undefined,
+    openTrace,
+  })
 
   expect(trace.error).toMatchObject({
     details: {
@@ -206,31 +171,26 @@ test('opens a trace error when no config is found', async () => {
 })
 
 test('preserves config evaluation errors in the opened trace', async () => {
-  const openTrace = jest.fn<
-    (trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>
-  >(async () => {})
-  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(
-    document,
-    {
-      findEslintConfig: async () => configDiscovery,
-      getActiveTextDocument: async () => undefined,
-      lint: async () => ({
-        configEvaluation: { durationMs: 3 },
-        configResolution: resolutionStats,
-        error: {
-          details: {
-            message: 'Unexpected token',
-            name: 'SyntaxError',
-          },
-          stage: 'configEvaluation',
+  const openTrace = jest.fn<(trace: ShowPerformanceTrace.PerformanceTrace) => Promise<void>>(async () => {})
+  const trace = await ShowPerformanceTrace.showPerformanceTraceWithDependencies(document, {
+    findEslintConfig: async () => configDiscovery,
+    getActiveTextDocument: async () => undefined,
+    lint: async () => ({
+      configEvaluation: { durationMs: 3 },
+      configResolution: resolutionStats,
+      error: {
+        details: {
+          message: 'Unexpected token',
+          name: 'SyntaxError',
         },
-        eslintEvaluation: { durationMs: 4 },
-        eslintResolution: resolutionStats,
-      }),
-      loadSuppressions: async () => undefined,
-      openTrace,
-    },
-  )
+        stage: 'configEvaluation',
+      },
+      eslintEvaluation: { durationMs: 4 },
+      eslintResolution: resolutionStats,
+    }),
+    loadSuppressions: async () => undefined,
+    openTrace,
+  })
 
   expect(trace.error).toEqual({
     details: {
@@ -239,9 +199,7 @@ test('preserves config evaluation errors in the opened trace', async () => {
     },
     stage: 'configEvaluation',
   })
-  expect(trace.configResolution?.files[0].uri).toBe(
-    'file:///workspace/eslint.config.js',
-  )
+  expect(trace.configResolution?.files[0].uri).toBe('file:///workspace/eslint.config.js')
   expect('path' in trace.configResolution!.files[0]).toBe(false)
   expect(openTrace).toHaveBeenCalledWith(trace)
 })
@@ -249,9 +207,7 @@ test('preserves config evaluation errors in the opened trace', async () => {
 test('writes a pretty-printed json trace to a named file', async () => {
   const closeUri = jest.fn<(uri: string) => Promise<void>>(async () => {})
   const openUri = jest.fn<(uri: string) => Promise<void>>(async () => {})
-  const writeFile = jest.fn<(uri: string, content: string) => Promise<void>>(
-    async () => {},
-  )
+  const writeFile = jest.fn<(uri: string, content: string) => Promise<void>>(async () => {})
   const trace = {
     configDiscovery: {
       configPath: '/workspace/eslint.config.js',

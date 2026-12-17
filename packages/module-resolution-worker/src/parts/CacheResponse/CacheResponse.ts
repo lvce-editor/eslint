@@ -3,17 +3,12 @@ import * as CacheExpiration from '../CacheExpiration/CacheExpiration.ts'
 const compressionThreshold = 16 * 1024
 const encodingHeader = 'X-Eslint-Cache-Encoding'
 
-export const create = async (
-  content: string,
-  contentType: string,
-): Promise<Response> => {
+export const create = async (content: string, contentType: string): Promise<Response> => {
   const bytes = new TextEncoder().encode(content)
   let body: Uint8Array<ArrayBuffer> = bytes
   let compressed = false
   if (bytes.byteLength >= compressionThreshold) {
-    const stream = new Blob([bytes])
-      .stream()
-      .pipeThrough(new CompressionStream('gzip'))
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))
     const packed = new Uint8Array(await new Response(stream).arrayBuffer())
     if (packed.byteLength < bytes.byteLength) {
       body = packed
@@ -32,9 +27,7 @@ export const create = async (
 
 const readText = async (response: Response): Promise<string> => {
   if (response.headers.get(encodingHeader) === 'gzip' && response.body) {
-    return new Response(
-      response.body.pipeThrough(new DecompressionStream('gzip')),
-    ).text()
+    return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
   }
   return response.text()
 }

@@ -1,7 +1,4 @@
-const splitAuthority = (
-  prefix: string,
-  remainder: string,
-): [string, string] => {
+const splitAuthority = (prefix: string, remainder: string): [string, string] => {
   const separator = remainder.indexOf('/')
   if (!prefix || separator === 0) {
     return ['', remainder]
@@ -43,5 +40,4 @@ export const dirname = (path: string): string => {
   return index < root.length ? root : normalized.slice(0, index)
 }
 
-export const join = (...parts: readonly string[]): string =>
-  normalize(parts.join('/'))
+export const join = (...parts: readonly string[]): string => normalize(parts.join('/'))

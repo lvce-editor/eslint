@@ -3,10 +3,5 @@ const roundNumber = (value: number): number => {
 }
 
 export const stringifyPerformanceTrace = (trace: object): string => {
-  return JSON.stringify(
-    trace,
-    (_key, value: unknown) =>
-      typeof value === 'number' ? roundNumber(value) : value,
-    2,
-  )
+  return JSON.stringify(trace, (_key, value: unknown) => (typeof value === 'number' ? roundNumber(value) : value), 2)
 }

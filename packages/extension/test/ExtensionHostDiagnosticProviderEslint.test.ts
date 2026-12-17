@@ -6,8 +6,7 @@ import * as FindEslintConfig from '../src/parts/FindEslintConfig/FindEslintConfi
 import * as IgnoreHashes from '../src/parts/IgnoreHashes/IgnoreHashes.ts'
 import * as LastTextDocument from '../src/parts/LastTextDocument/LastTextDocument.ts'
 
-const toPath = (uri: string): string =>
-  decodeURIComponent(new URL(uri).pathname)
+const toPath = (uri: string): string => decodeURIComponent(new URL(uri).pathname)
 
 beforeEach(() => {
   IgnoreHashes.state.getPreference = async () => undefined
@@ -101,9 +100,7 @@ test('loads config for a file uri with a single slash', async () => {
 
 test('skips unchanged content before config discovery and lints edits', async () => {
   const textDocument = { text: 'hello', uri: '/workspace/src/file.ts' }
-  IgnoreHashes.state.getPreference = async () => [
-    '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
-  ]
+  IgnoreHashes.state.getPreference = async () => ['2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824']
   let reads = 0
   const readDir = FileSystem.state.api.readDirWithFileTypes
   FileSystem.state.api = {
@@ -130,59 +127,45 @@ test('skips unchanged content before config discovery and lints edits', async ()
 })
 
 test.each([
-  [
-    "Cannot resolve module 'eslint/config' from /workspace/eslint.config.js",
-    'eslint/config',
-  ],
-  [
-    "Cannot resolve module '@eslint/js' from /workspace/eslint.config.js",
-    '@eslint/js',
-  ],
-  [
-    'Cannot find ESLint in project node_modules for /workspace/src/file.ts',
-    'eslint',
-  ],
-])(
-  'explains how to install missing dependencies: %s',
-  async (errorMessage, dependency) => {
-    EslintEvaluationWorker.state.createRpc = async () => ({
-      dispose: async () => {},
-      invoke: async () => {
-        throw new Error(errorMessage)
-      },
-    })
-
-    const diagnostics = await DiagnosticProvider.provideDiagnostics({
-      text: 'const value = 1',
-      uri: '/workspace/src/file.ts',
-    })
-
-    expect(diagnostics).toHaveLength(1)
-    expect(diagnostics[0]).toMatchObject({
-      message: `ESLint could not find "${dependency}". Project dependencies may not be installed. Run "npm ci" (or "npm install" if there is no package-lock.json) in the project folder.`,
-      source: 'eslint',
-      type: 'error',
-      uri: '/workspace/eslint.config.js',
-    })
-  },
-)
-
-test.each([
-  './rules.js',
-  '/shared/rules.js',
-  'node:http',
-  'https://example.com/rules.js',
-])('preserves configuration errors for %s', async (specifier) => {
-  const message = `Cannot resolve module '${specifier}' from /workspace/eslint.config.js`
+  ["Cannot resolve module 'eslint/config' from /workspace/eslint.config.js", 'eslint/config'],
+  ["Cannot resolve module '@eslint/js' from /workspace/eslint.config.js", '@eslint/js'],
+  ['Cannot find ESLint in project node_modules for /workspace/src/file.ts', 'eslint'],
+])('explains how to install missing dependencies: %s', async (errorMessage, dependency) => {
   EslintEvaluationWorker.state.createRpc = async () => ({
     dispose: async () => {},
     invoke: async () => {
-      throw new Error(message)
+      throw new Error(errorMessage)
     },
   })
+
   const diagnostics = await DiagnosticProvider.provideDiagnostics({
     text: 'const value = 1',
     uri: '/workspace/src/file.ts',
   })
-  expect(diagnostics[0].message).toBe(`ESLint configuration error: ${message}`)
+
+  expect(diagnostics).toHaveLength(1)
+  expect(diagnostics[0]).toMatchObject({
+    message: `ESLint could not find "${dependency}". Project dependencies may not be installed. Run "npm ci" (or "npm install" if there is no package-lock.json) in the project folder.`,
+    source: 'eslint',
+    type: 'error',
+    uri: '/workspace/eslint.config.js',
+  })
 })
+
+test.each(['./rules.js', '/shared/rules.js', 'node:http', 'https://example.com/rules.js'])(
+  'preserves configuration errors for %s',
+  async (specifier) => {
+    const message = `Cannot resolve module '${specifier}' from /workspace/eslint.config.js`
+    EslintEvaluationWorker.state.createRpc = async () => ({
+      dispose: async () => {},
+      invoke: async () => {
+        throw new Error(message)
+      },
+    })
+    const diagnostics = await DiagnosticProvider.provideDiagnostics({
+      text: 'const value = 1',
+      uri: '/workspace/src/file.ts',
+    })
+    expect(diagnostics[0].message).toBe(`ESLint configuration error: ${message}`)
+  },
+)

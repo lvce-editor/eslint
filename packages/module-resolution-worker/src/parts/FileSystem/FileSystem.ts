@@ -7,17 +7,11 @@ export interface DirectoryEntry {
 }
 
 interface FileSystemApi {
-  readonly getFileHashes?: (
-    uris: readonly string[],
-  ) => Promise<readonly (string | null)[]>
-  readonly readDirWithFileTypes: (
-    uri: string,
-  ) => Promise<readonly DirectoryEntry[]>
+  readonly getFileHashes?: (uris: readonly string[]) => Promise<readonly (string | null)[]>
+  readonly readDirWithFileTypes: (uri: string) => Promise<readonly DirectoryEntry[]>
   readonly readFile: (uri: string) => Promise<string>
   readonly readFileAsBase64?: (uri: string) => Promise<string>
-  readonly stat: (
-    uri: string,
-  ) => Promise<{ readonly isDirectory: boolean; readonly isFile: boolean }>
+  readonly stat: (uri: string) => Promise<{ readonly isDirectory: boolean; readonly isFile: boolean }>
 }
 
 export interface FileRead {
@@ -41,8 +35,7 @@ export const state: {
   activeCapture: undefined,
   api: {
     getFileHashes: (uris) => Rpc.invoke('FileSystem.getFileHashes', uris),
-    readDirWithFileTypes: (uri) =>
-      Rpc.invoke('FileSystem.readDirWithFileTypes', uri),
+    readDirWithFileTypes: (uri) => Rpc.invoke('FileSystem.readDirWithFileTypes', uri),
     readFile: (uri) => Rpc.invoke('FileSystem.readFile', uri),
     readFileAsBase64: (uri) => Rpc.invoke('FileSystem.readFileAsBase64', uri),
     stat: (uri) => Rpc.invoke('FileSystem.stat', uri),
@@ -51,9 +44,7 @@ export const state: {
 
 const now = (): number => performance.now()
 
-export const captureFileReads = async <T>(
-  task: () => Promise<T>,
-): Promise<FileReadCapture<T>> => {
+export const captureFileReads = async <T>(task: () => Promise<T>): Promise<FileReadCapture<T>> => {
   if (state.activeCapture) {
     throw new Error('A file read capture is already active')
   }
@@ -78,9 +69,7 @@ export const captureFileReads = async <T>(
   }
 }
 
-export const getFileHashes = (
-  paths: readonly string[],
-): Promise<readonly (string | null)[]> => {
+export const getFileHashes = (paths: readonly string[]): Promise<readonly (string | null)[]> => {
   const getFileHashesFn = state.api.getFileHashes
   if (!getFileHashesFn) {
     return Promise.resolve(paths.map(() => null))
@@ -159,14 +148,10 @@ export const readFileAsBase64 = async (path: string): Promise<string> => {
   }
 }
 
-export const readDirWithFileTypes = (
-  path: string,
-): Promise<readonly DirectoryEntry[]> => {
+export const readDirWithFileTypes = (path: string): Promise<readonly DirectoryEntry[]> => {
   return state.api.readDirWithFileTypes(toUri(path))
 }
 
-export const stat = (
-  path: string,
-): Promise<{ readonly isDirectory: boolean; readonly isFile: boolean }> => {
+export const stat = (path: string): Promise<{ readonly isDirectory: boolean; readonly isFile: boolean }> => {
   return state.api.stat(toUri(path))
 }

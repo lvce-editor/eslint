@@ -69,10 +69,7 @@ let randomBytesWithoutCrypto: {
   toString: (encoding: string) => string
 }
 
-const restoreProperty = (
-  name: 'Buffer' | 'crypto' | 'process',
-  descriptor: PropertyDescriptor | undefined,
-): void => {
+const restoreProperty = (name: 'Buffer' | 'crypto' | 'process', descriptor: PropertyDescriptor | undefined): void => {
   if (descriptor) {
     Object.defineProperty(globalThis, name, descriptor)
   } else {
@@ -129,12 +126,9 @@ afterAll(() => {
 })
 
 describe('banner Buffer fallback', () => {
-  test.each([['alloc'], ['allocUnsafe'], ['allocUnsafeSlow']])(
-    '%s creates a Uint8Array of the requested size',
-    (method) => {
-      expect(bufferShim[method](4)).toEqual(new Uint8Array(4))
-    },
-  )
+  test.each([['alloc'], ['allocUnsafe'], ['allocUnsafeSlow']])('%s creates a Uint8Array of the requested size', (method) => {
+    expect(bufferShim[method](4)).toEqual(new Uint8Array(4))
+  })
 
   test('exposes the compatibility bigint property', () => {
     expect(bufferShim.bigint).toBeUndefined()
@@ -158,15 +152,11 @@ describe('banner Buffer fallback', () => {
   })
 
   test('concat combines typed arrays and strings', () => {
-    expect(
-      bufferShim.concat([new Uint8Array([1]), 'A', { unsupported: true }]),
-    ).toEqual(new Uint8Array([1, 65]))
+    expect(bufferShim.concat([new Uint8Array([1]), 'A', { unsupported: true }])).toEqual(new Uint8Array([1, 65]))
   })
 
   test('concat honors an explicit total length', () => {
-    expect(bufferShim.concat([new Uint8Array([1, 2])], 4)).toEqual(
-      new Uint8Array([1, 2, 0, 0]),
-    )
+    expect(bufferShim.concat([new Uint8Array([1, 2])], 4)).toEqual(new Uint8Array([1, 2, 0, 0]))
   })
 
   test('from encodes strings and preserves binary values', () => {
@@ -229,27 +219,24 @@ describe('banner process fallback', () => {
     expect(processShim.uptime()).toBeGreaterThanOrEqual(0)
   })
 
-  test.each(['stdin', 'stdout', 'stderr'])(
-    '%s provides stream methods',
-    (name) => {
-      const stream = processShim[name]
-      expect(stream.fd).toBe(0)
-      expect(stream.isTTY).toBe(false)
-      expect(stream.destroy()).toBeUndefined()
-      expect(stream.emit()).toBeUndefined()
-      expect(stream.end()).toBeUndefined()
-      expect(stream.on()).toBeUndefined()
-      expect(stream.once()).toBeUndefined()
-      expect(stream.pause()).toBeUndefined()
-      expect(stream.pipe()).toBeUndefined()
-      expect(stream.read()).toBeNull()
-      expect(stream.removeListener()).toBeUndefined()
-      expect(stream.resume()).toBeUndefined()
-      expect(stream.setEncoding()).toBeUndefined()
-      expect(stream.unpipe()).toBeUndefined()
-      expect(stream.write()).toBeUndefined()
-    },
-  )
+  test.each(['stdin', 'stdout', 'stderr'])('%s provides stream methods', (name) => {
+    const stream = processShim[name]
+    expect(stream.fd).toBe(0)
+    expect(stream.isTTY).toBe(false)
+    expect(stream.destroy()).toBeUndefined()
+    expect(stream.emit()).toBeUndefined()
+    expect(stream.end()).toBeUndefined()
+    expect(stream.on()).toBeUndefined()
+    expect(stream.once()).toBeUndefined()
+    expect(stream.pause()).toBeUndefined()
+    expect(stream.pipe()).toBeUndefined()
+    expect(stream.read()).toBeNull()
+    expect(stream.removeListener()).toBeUndefined()
+    expect(stream.resume()).toBeUndefined()
+    expect(stream.setEncoding()).toBeUndefined()
+    expect(stream.unpipe()).toBeUndefined()
+    expect(stream.write()).toBeUndefined()
+  })
 })
 
 test('randomBytes falls back when Web Crypto is unavailable', () => {

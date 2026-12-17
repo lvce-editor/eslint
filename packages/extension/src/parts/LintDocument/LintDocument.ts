@@ -7,9 +7,7 @@ export interface TextDocument {
 }
 
 type UpdateDiagnostics = () => Promise<void>
-type ProvideDiagnostics = (
-  textDocument: TextDocument,
-) => Promise<readonly Diagnostic[]>
+type ProvideDiagnostics = (textDocument: TextDocument) => Promise<readonly Diagnostic[]>
 
 export const lintDocumentWithDependencies = async (
   textDocument: TextDocument | undefined,
@@ -27,12 +25,6 @@ const updateDiagnostics = async (): Promise<void> => {
   await executeCommand('GetActiveEditor.updateDiagnostics')
 }
 
-export const lintDocument = async (
-  textDocument?: TextDocument,
-): Promise<readonly Diagnostic[]> => {
-  return lintDocumentWithDependencies(
-    textDocument,
-    updateDiagnostics,
-    ExtensionHostDiagnosticProviderEslint.provideDiagnosticsForCommand,
-  )
+export const lintDocument = async (textDocument?: TextDocument): Promise<readonly Diagnostic[]> => {
+  return lintDocumentWithDependencies(textDocument, updateDiagnostics, ExtensionHostDiagnosticProviderEslint.provideDiagnosticsForCommand)
 }

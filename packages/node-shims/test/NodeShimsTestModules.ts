@@ -28,6 +28,4 @@ interface NodeModules {
   readonly 'node:worker_threads': ReturnType<typeof createNodeWorkerThreads>
 }
 
-export const getNodeModule = <Name extends keyof NodeModules>(
-  name: Name,
-): NodeModules[Name] => globalThis.modules?.[name] as NodeModules[Name]
+export const getNodeModule = <Name extends keyof NodeModules>(name: Name): NodeModules[Name] => globalThis.modules?.[name] as NodeModules[Name]

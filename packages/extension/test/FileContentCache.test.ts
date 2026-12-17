@@ -21,9 +21,7 @@ test('gets text by content hash', async () => {
 
   await expect(FileContentCache.getText('sample-hash')).resolves.toBe('content')
   expect(open).toHaveBeenCalledWith('eslint-file-content-v2')
-  expect(match).toHaveBeenCalledWith(
-    'https://eslint-file-cache.invalid/sample-hash',
-  )
+  expect(match).toHaveBeenCalledWith('https://eslint-file-cache.invalid/sample-hash')
 })
 
 test('returns undefined when content is not cached', async () => {
@@ -41,18 +39,12 @@ test('stores text by content hash', async () => {
   expect(key).toBe('https://eslint-file-cache.invalid/sample-hash')
   expect(response.headers.get('Content-Length')).toBe('12')
   expect(response.headers.get('Content-Type')).toBe('application/javascript')
-  expect(Date.parse(response.headers.get('Expires') || '')).toBeGreaterThan(
-    Date.now(),
-  )
+  expect(Date.parse(response.headers.get('Expires') || '')).toBeGreaterThan(Date.now())
   await expect(response.text()).resolves.toBe('content 🦄')
 })
 
 test('shares one open cache across concurrent reads and writes', async () => {
-  await Promise.all([
-    FileContentCache.getText('first'),
-    FileContentCache.getText('second'),
-    FileContentCache.setText('third', 'content'),
-  ])
+  await Promise.all([FileContentCache.getText('first'), FileContentCache.getText('second'), FileContentCache.setText('third', 'content')])
 
   expect(open).toHaveBeenCalledTimes(1)
 })
@@ -61,16 +53,9 @@ test('stops retrying unavailable storage and warns once', async () => {
   open.mockRejectedValue(new TypeError('Failed to fetch'))
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
   try {
-    await expect(
-      Promise.all([
-        FileContentCache.getText('first'),
-        FileContentCache.getText('second'),
-      ]),
-    ).resolves.toEqual([undefined, undefined])
+    await expect(Promise.all([FileContentCache.getText('first'), FileContentCache.getText('second')])).resolves.toEqual([undefined, undefined])
     await expect(FileContentCache.getText('third')).resolves.toBeUndefined()
-    await expect(
-      FileContentCache.setText('third', 'content'),
-    ).resolves.toBeUndefined()
+    await expect(FileContentCache.setText('third', 'content')).resolves.toBeUndefined()
     expect(open).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledTimes(1)
   } finally {
@@ -103,9 +88,7 @@ test('stops using storage after a failed write', async () => {
   put.mockRejectedValueOnce(new TypeError('Failed to fetch'))
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
   try {
-    await expect(
-      FileContentCache.setText('first', 'content'),
-    ).resolves.toBeUndefined()
+    await expect(FileContentCache.setText('first', 'content')).resolves.toBeUndefined()
     await FileContentCache.setText('second', 'content')
     await expect(FileContentCache.getText('third')).resolves.toBeUndefined()
     expect(put).toHaveBeenCalledTimes(1)
@@ -161,52 +144,41 @@ test('compresses large file content and restores the original unicode text', asy
   const response = put.mock.calls[0][1]
   const storedContent = await response.clone().arrayBuffer()
   const storedBytes = storedContent.byteLength
-  expect(storedBytes).toBeLessThan(
-    new TextEncoder().encode(content).byteLength / 4,
-  )
+  expect(storedBytes).toBeLessThan(new TextEncoder().encode(content).byteLength / 4)
   expect(response.headers.get('Content-Length')).toBe(String(storedBytes))
   match.mockResolvedValueOnce(response)
   await expect(FileContentCache.getText('large-file')).resolves.toBe(content)
 })
 
-test.each(['open', 'match', 'body'])(
-  'adds cache entry context when %s fails',
-  async (operation) => {
-    const error = new TypeError('Failed to fetch')
-    if (operation === 'open') {
-      open.mockRejectedValueOnce(error)
-    } else if (operation === 'match') {
-      match.mockRejectedValueOnce(error)
-    } else {
-      match.mockResolvedValueOnce(
-        new Response(
-          new ReadableStream({
-            start(controller) {
-              controller.error(error)
-            },
-          }),
-        ),
-      )
-    }
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-    try {
-      await expect(
-        FileContentCache.getText('sample-hash'),
-      ).resolves.toBeUndefined()
-      expect(warn).toHaveBeenCalledTimes(1)
-      const diagnostic = warn.mock.calls[0][1]
-      expect(diagnostic).toBeInstanceOf(VError)
-      expect(diagnostic.message).toBe(
-        'Failed to read ESLint file cache entry sample-hash: TypeError: Failed to fetch',
-      )
-      expect(diagnostic.stack).toContain(
-        error.stack!.split('\n').slice(1).join('\n'),
-      )
-    } finally {
-      warn.mockRestore()
-    }
-  },
-)
+test.each(['open', 'match', 'body'])('adds cache entry context when %s fails', async (operation) => {
+  const error = new TypeError('Failed to fetch')
+  if (operation === 'open') {
+    open.mockRejectedValueOnce(error)
+  } else if (operation === 'match') {
+    match.mockRejectedValueOnce(error)
+  } else {
+    match.mockResolvedValueOnce(
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(error)
+          },
+        }),
+      ),
+    )
+  }
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    await expect(FileContentCache.getText('sample-hash')).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledTimes(1)
+    const diagnostic = warn.mock.calls[0][1]
+    expect(diagnostic).toBeInstanceOf(VError)
+    expect(diagnostic.message).toBe('Failed to read ESLint file cache entry sample-hash: TypeError: Failed to fetch')
+    expect(diagnostic.stack).toContain(error.stack!.split('\n').slice(1).join('\n'))
+  } finally {
+    warn.mockRestore()
+  }
+})
 
 test('stores JSON content with its MIME type', async () => {
   const content = '{"name":"example"}'

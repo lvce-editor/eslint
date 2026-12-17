@@ -2,9 +2,7 @@ import { expect, jest, test } from '@jest/globals'
 import * as HandleFileChanges from '../src/parts/HandleFileChanges/HandleFileChanges.ts'
 
 test('refreshes all diagnostics after an eslint config change', async () => {
-  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(
-    () => true,
-  )
+  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(() => true)
   const updateAllDiagnostics = jest.fn<() => Promise<void>>()
   const clearCaches = jest.fn<() => void>()
   updateAllDiagnostics.mockResolvedValue()
@@ -12,12 +10,7 @@ test('refreshes all diagnostics after an eslint config change', async () => {
     changed: ['file:///workspace/eslint.config.js'],
   }
 
-  await HandleFileChanges.handleFileChangesWithDependencies(
-    changes,
-    invalidateForFileChanges,
-    updateAllDiagnostics,
-    clearCaches,
-  )
+  await HandleFileChanges.handleFileChangesWithDependencies(changes, invalidateForFileChanges, updateAllDiagnostics, clearCaches)
 
   expect(invalidateForFileChanges).toHaveBeenCalledWith(changes)
   expect(clearCaches).toHaveBeenCalledWith()
@@ -25,9 +18,7 @@ test('refreshes all diagnostics after an eslint config change', async () => {
 })
 
 test('does not refresh diagnostics for an unrelated file change', async () => {
-  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(
-    () => false,
-  )
+  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(() => false)
   const updateAllDiagnostics = jest.fn<() => Promise<void>>()
   const clearCaches = jest.fn<() => void>()
   updateAllDiagnostics.mockResolvedValue()
@@ -35,12 +26,7 @@ test('does not refresh diagnostics for an unrelated file change', async () => {
     changed: ['file:///workspace/readme.md'],
   }
 
-  await HandleFileChanges.handleFileChangesWithDependencies(
-    changes,
-    invalidateForFileChanges,
-    updateAllDiagnostics,
-    clearCaches,
-  )
+  await HandleFileChanges.handleFileChangesWithDependencies(changes, invalidateForFileChanges, updateAllDiagnostics, clearCaches)
 
   expect(invalidateForFileChanges).toHaveBeenCalledWith(changes)
   expect(clearCaches).not.toHaveBeenCalled()
@@ -48,12 +34,8 @@ test('does not refresh diagnostics for an unrelated file change', async () => {
 })
 
 test('refreshes diagnostics for a cached discovery change without clearing the evaluation engine', async () => {
-  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(
-    () => false,
-  )
-  const invalidateDiscoveryCaches = jest.fn<(changes: unknown) => boolean>(
-    () => true,
-  )
+  const invalidateForFileChanges = jest.fn<(changes: unknown) => boolean>(() => false)
+  const invalidateDiscoveryCaches = jest.fn<(changes: unknown) => boolean>(() => true)
   const updateAllDiagnostics = jest.fn(async () => undefined)
   const clearCaches = jest.fn<() => void>()
   const changes = {

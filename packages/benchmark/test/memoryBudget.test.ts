@@ -39,17 +39,8 @@ await test('reports every exceeded memory category', () => {
 await test('validates memory budget keys and values', () => {
   assert.deepEqual(parseMemoryBudget(budget), budget)
   assert.throws(() => parseMemoryBudget([]), /JSON object/)
-  assert.throws(
-    () => parseMemoryBudget({ ...budget, unknown: 1 }),
-    /Unknown memory budget key/,
-  )
-  assert.throws(
-    () => parseMemoryBudget({ ...budget, totalHeap: -1 }),
-    /non-negative integer/,
-  )
+  assert.throws(() => parseMemoryBudget({ ...budget, unknown: 1 }), /Unknown memory budget key/)
+  assert.throws(() => parseMemoryBudget({ ...budget, totalHeap: -1 }), /non-negative integer/)
   const { totalHeap: _, ...missingTotalHeap } = budget
-  assert.throws(
-    () => parseMemoryBudget(missingTotalHeap),
-    /totalHeap must be a non-negative integer/,
-  )
+  assert.throws(() => parseMemoryBudget(missingTotalHeap), /totalHeap must be a non-negative integer/)
 })

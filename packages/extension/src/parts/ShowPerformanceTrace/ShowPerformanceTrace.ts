@@ -21,10 +21,7 @@ interface ErrorDetails {
   readonly stack?: string
 }
 
-type ResolutionFile = Omit<
-  ModuleResolutionWorker.ResolutionStats['files'][number],
-  'path'
-> & {
+type ResolutionFile = Omit<ModuleResolutionWorker.ResolutionStats['files'][number], 'path'> & {
   readonly uri: string
 }
 
@@ -33,22 +30,14 @@ type ResolutionStats = Omit<ModuleResolutionWorker.ResolutionStats, 'files'> & {
   readonly totalContentSize: string
 }
 
-export type PerformanceTrace = Omit<
-  EslintEvaluationWorker.EslintPerformanceTrace,
-  'configResolution' | 'error' | 'eslintResolution'
-> & {
+export type PerformanceTrace = Omit<EslintEvaluationWorker.EslintPerformanceTrace, 'configResolution' | 'error' | 'eslintResolution'> & {
   readonly configResolution?: ResolutionStats
   readonly configDiscovery?: FindEslintConfig.ConfigDiscoveryTrace
   readonly configPath?: string | null
   readonly error?: {
     readonly details: ErrorDetails
     readonly stage:
-      | NonNullable<
-          EslintEvaluationWorker.EslintPerformanceTrace['error']
-        >['stage']
-      | 'activeDocument'
-      | 'configDiscovery'
-      | 'suppressions'
+      NonNullable<EslintEvaluationWorker.EslintPerformanceTrace['error']>['stage'] | 'activeDocument' | 'configDiscovery' | 'suppressions'
   }
   readonly file: {
     readonly uri?: string
@@ -64,10 +53,7 @@ export type PerformanceTrace = Omit<
 }
 
 interface Dependencies {
-  readonly findEslintConfig: (
-    filePath: string,
-    captureStats: true,
-  ) => Promise<FindEslintConfig.ConfigDiscoveryTrace>
+  readonly findEslintConfig: (filePath: string, captureStats: true) => Promise<FindEslintConfig.ConfigDiscoveryTrace>
   readonly getActiveTextDocument: () => Promise<TextDocument | undefined>
   readonly lint: (
     text: string,
@@ -92,19 +78,13 @@ const roundTraceNumbers = (trace: PerformanceTrace): PerformanceTrace => {
   return JSON.parse(stringifyPerformanceTrace(trace)) as PerformanceTrace
 }
 
-const openTraceAndReturn = async (
-  trace: PerformanceTrace,
-  dependencies: Dependencies,
-): Promise<PerformanceTrace> => {
+const openTraceAndReturn = async (trace: PerformanceTrace, dependencies: Dependencies): Promise<PerformanceTrace> => {
   const roundedTrace = roundTraceNumbers(trace)
   await dependencies.openTrace(roundedTrace)
   return roundedTrace
 }
 
-export const openPerformanceTraceWithDependencies = async (
-  trace: PerformanceTrace,
-  dependencies: OutputDependencies,
-): Promise<void> => {
+export const openPerformanceTraceWithDependencies = async (trace: PerformanceTrace, dependencies: OutputDependencies): Promise<void> => {
   await dependencies.closeUri(traceUri)
   await dependencies.writeFile(traceUri, stringifyPerformanceTrace(trace))
   await dependencies.openUri(traceUri)
@@ -121,20 +101,11 @@ const openTrace = (trace: PerformanceTrace): Promise<void> => {
 type ExecuteCommand = (commandId: string) => Promise<unknown>
 
 const isTextDocument = (value: unknown): value is TextDocument => {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    typeof (value as TextDocument).text === 'string' &&
-    typeof (value as TextDocument).uri === 'string'
-  )
+  return !!value && typeof value === 'object' && typeof (value as TextDocument).text === 'string' && typeof (value as TextDocument).uri === 'string'
 }
 
 const isCommandNotFoundError = (error: unknown): boolean => {
-  return (
-    error instanceof Error &&
-    error.message.includes('GetActiveEditor.getTextDocument') &&
-    error.message.includes('not found')
-  )
+  return error instanceof Error && error.message.includes('GetActiveEditor.getTextDocument') && error.message.includes('not found')
 }
 
 export const getActiveTextDocumentWithDependencies = async (
@@ -156,10 +127,7 @@ export const getActiveTextDocumentWithDependencies = async (
 }
 
 const getActiveTextDocument = (): Promise<TextDocument | undefined> => {
-  return getActiveTextDocumentWithDependencies(
-    executeCommand,
-    LastTextDocument.get,
-  )
+  return getActiveTextDocumentWithDependencies(executeCommand, LastTextDocument.get)
 }
 
 const defaultDependencies: Dependencies = {
@@ -172,9 +140,7 @@ const defaultDependencies: Dependencies = {
 
 const now = (): number => performance.now()
 
-const addTotalContentSize = (
-  stats: ModuleResolutionWorker.ResolutionStats,
-): ResolutionStats => {
+const addTotalContentSize = (stats: ModuleResolutionWorker.ResolutionStats): ResolutionStats => {
   const { uniqueFileCount, ...rest } = stats
   return {
     ...rest,
@@ -189,10 +155,7 @@ const addTotalContentSize = (
 
 const addReadableSizes = (
   trace: EslintEvaluationWorker.EslintPerformanceTrace,
-): Omit<
-  PerformanceTrace,
-  'file' | 'fresh' | 'generatedAt' | 'schemaVersion' | 'totalDurationMs'
-> => {
+): Omit<PerformanceTrace, 'file' | 'fresh' | 'generatedAt' | 'schemaVersion' | 'totalDurationMs'> => {
   const { configResolution, eslintResolution, ...rest } = trace
   return {
     ...rest,
@@ -221,9 +184,7 @@ const toErrorDetails = (error: unknown): ErrorDetails => {
   }
 }
 
-const createBaseTrace = (
-  textDocument: TextDocument | undefined,
-): Omit<PerformanceTrace, 'totalDurationMs'> => ({
+const createBaseTrace = (textDocument: TextDocument | undefined): Omit<PerformanceTrace, 'totalDurationMs'> => ({
   file: {
     ...(textDocument?.uri && { uri: FileSystem.toUri(textDocument.uri) }),
   },
@@ -232,9 +193,7 @@ const createBaseTrace = (
   schemaVersion: 1,
 })
 
-const toTraceConfigDiscovery = (
-  trace: FindEslintConfig.ConfigDiscoveryTrace,
-): FindEslintConfig.ConfigDiscoveryTrace => ({
+const toTraceConfigDiscovery = (trace: FindEslintConfig.ConfigDiscoveryTrace): FindEslintConfig.ConfigDiscoveryTrace => ({
   ...trace,
   configPath: trace.configPath ? FileSystem.toUri(trace.configPath) : null,
   directories: trace.directories.map(FileSystem.toUri),
@@ -247,8 +206,7 @@ export const showPerformanceTraceWithDependencies = async (
   const startTime = now()
   let actualTextDocument: TextDocument | undefined
   try {
-    actualTextDocument =
-      textDocument ?? (await dependencies.getActiveTextDocument())
+    actualTextDocument = textDocument ?? (await dependencies.getActiveTextDocument())
   } catch (error) {
     const trace: PerformanceTrace = {
       ...createBaseTrace(undefined),
@@ -317,10 +275,7 @@ export const showPerformanceTraceWithDependencies = async (
   const suppressionsStart = now()
   let loadedSuppressions: LoadedSuppressions | undefined
   try {
-    loadedSuppressions = await dependencies.loadSuppressions(
-      filePath,
-      configPath,
-    )
+    loadedSuppressions = await dependencies.loadSuppressions(filePath, configPath)
   } catch (error) {
     trace = {
       ...baseTrace,
@@ -342,13 +297,7 @@ export const showPerformanceTraceWithDependencies = async (
   }
   let workerTrace: EslintEvaluationWorker.EslintPerformanceTrace
   try {
-    workerTrace = await dependencies.lint(
-      text,
-      filePath,
-      configPath,
-      loadedSuppressions,
-      true,
-    )
+    workerTrace = await dependencies.lint(text, filePath, configPath, loadedSuppressions, true)
   } catch (error) {
     trace = {
       ...baseTrace,
@@ -374,8 +323,6 @@ export const showPerformanceTraceWithDependencies = async (
   return openTraceAndReturn(trace, dependencies)
 }
 
-export const showPerformanceTrace = (
-  textDocument?: TextDocument,
-): Promise<PerformanceTrace> => {
+export const showPerformanceTrace = (textDocument?: TextDocument): Promise<PerformanceTrace> => {
   return showPerformanceTraceWithDependencies(textDocument, defaultDependencies)
 }

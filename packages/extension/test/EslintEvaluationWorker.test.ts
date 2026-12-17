@@ -28,23 +28,9 @@ test('runs linting in the eslint evaluation worker', async () => {
     }
   }
 
-  await expect(
-    EslintEvaluationWorker.lint(
-      'const value = 1',
-      '/workspace/src/file.js',
-      '/workspace/eslint.config.js',
-    ),
-  ).resolves.toEqual([])
+  await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js')).resolves.toEqual([])
   expect(workerId).toBe('builtin.eslint.evaluation-worker')
-  expect(invocations).toEqual([
-    [
-      'EslintEvaluation.lint',
-      'const value = 1',
-      '/workspace/src/file.js',
-      '/workspace/eslint.config.js',
-      undefined,
-    ],
-  ])
+  expect(invocations).toEqual([['EslintEvaluation.lint', 'const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js', undefined]])
 })
 
 test('reuses one worker for concurrent lint requests', async () => {
@@ -76,12 +62,8 @@ test('retries worker creation after initialization fails', async () => {
   })
   EslintEvaluationWorker.state.createRpc = createRpc
 
-  await expect(
-    EslintEvaluationWorker.lint('const value = 1', '/workspace/file.js'),
-  ).rejects.toThrow('worker startup failed')
-  await expect(
-    EslintEvaluationWorker.lint('const value = 1', '/workspace/file.js'),
-  ).resolves.toEqual([])
+  await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/file.js')).rejects.toThrow('worker startup failed')
+  await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/file.js')).resolves.toEqual([])
 
   expect(createRpc).toHaveBeenCalledTimes(2)
 })
@@ -113,10 +95,7 @@ test('disposes the evaluation worker', async () => {
   await EslintEvaluationWorker.clearCache()
   await EslintEvaluationWorker.dispose()
 
-  expect(invocations).toEqual([
-    ['EslintEvaluation.clearCache'],
-    ['Worker.dispose'],
-  ])
+  expect(invocations).toEqual([['EslintEvaluation.clearCache'], ['Worker.dispose']])
   expect(dispose).toHaveBeenCalledTimes(1)
   expect(EslintEvaluationWorker.state.rpcPromise).toBeUndefined()
 })
@@ -140,23 +119,10 @@ test('requests fresh performance stats from the evaluation worker', async () => 
     },
   })
 
-  await EslintEvaluationWorker.lint(
-    'const value = 1',
-    '/workspace/src/file.js',
-    '/workspace/eslint.config.js',
-    undefined,
-    true,
-  )
+  await EslintEvaluationWorker.lint('const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js', undefined, true)
 
   expect(invocations).toEqual([
-    [
-      'EslintEvaluation.lint',
-      'const value = 1',
-      '/workspace/src/file.js',
-      '/workspace/eslint.config.js',
-      undefined,
-      true,
-    ],
+    ['EslintEvaluation.lint', 'const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js', undefined, true],
   ])
 })
 
@@ -176,19 +142,12 @@ test('disposes the module resolution worker after linting', async () => {
   EslintEvaluationWorker.state.createRpc = async () => ({
     dispose: async () => {},
     invoke: async () => {
-      await ModuleResolutionWorker.loadEslintConfig(
-        'file:///workspace/eslint.config.js',
-        'file:///workspace/src/file.js',
-      )
+      await ModuleResolutionWorker.loadEslintConfig('file:///workspace/eslint.config.js', 'file:///workspace/src/file.js')
       return []
     },
   })
 
-  await EslintEvaluationWorker.lint(
-    'const value = 1',
-    'file:///workspace/src/file.js',
-    'file:///workspace/eslint.config.js',
-  )
+  await EslintEvaluationWorker.lint('const value = 1', 'file:///workspace/src/file.js', 'file:///workspace/eslint.config.js')
 
   expect(dispose).toHaveBeenCalledTimes(1)
 })
@@ -209,18 +168,11 @@ test('disposes the module resolution worker when linting fails', async () => {
   EslintEvaluationWorker.state.createRpc = async () => ({
     dispose: async () => {},
     invoke: async () => {
-      await ModuleResolutionWorker.loadEslintConfig(
-        'file:///workspace/eslint.config.js',
-      )
+      await ModuleResolutionWorker.loadEslintConfig('file:///workspace/eslint.config.js')
       throw new Error('lint failed')
     },
   })
 
-  await expect(
-    EslintEvaluationWorker.lint(
-      'const value = 1',
-      'file:///workspace/src/file.js',
-    ),
-  ).rejects.toThrow('lint failed')
+  await expect(EslintEvaluationWorker.lint('const value = 1', 'file:///workspace/src/file.js')).rejects.toThrow('lint failed')
   expect(dispose).toHaveBeenCalledTimes(1)
 })

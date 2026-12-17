@@ -29,9 +29,7 @@ export const createNodeCrypto = () => ({
       length: array.length,
       toString: (encoding: string): string => {
         if (encoding === 'hex') {
-          return Array.from(array, (value) =>
-            value.toString(16).padStart(2, '0'),
-          ).join('')
+          return Array.from(array, (value) => value.toString(16).padStart(2, '0')).join('')
         }
         return String.fromCharCode(...array)
       },

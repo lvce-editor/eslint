@@ -3,21 +3,10 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 // cspell:ignore lifecycles
 export const name = 'eslint.plugin-package-json'
 
-export const test: Test = async ({
-  Command,
-  Editor,
-  expect,
-  FileSystem,
-  Locator,
-  Main,
-  Settings,
-}) => {
-  const workspaceUri = `file://${new URL(
-    '../fixtures/eslint-plugin-package-json',
-    import.meta.url,
-  ).pathname.replace(/^\/remote/, '')}`
+export const test: Test = async ({ Editor, EditorSourceAction, expect, FileSystem, Locator, Main, Settings, Workspace }) => {
+  const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-package-json', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/package.json`
-  await Command.execute('Workspace.setUri', workspaceUri)
+  await Workspace.setUri(workspaceUri)
   await Settings.update({ 'editor.diagnostics': true })
   await Main.openUri(uri)
 
@@ -26,8 +15,7 @@ export const test: Test = async ({
       columnIndex: 13,
       endColumnIndex: 3,
       endRowIndex: 8,
-      message:
-        "Entries in 'scripts' are not in lexicographical order and grouped by lifecycles",
+      message: "Entries in 'scripts' are not in lexicographical order and grouped by lifecycles",
       rowIndex: 5,
       source: 'package-json/sort-collections',
       type: 'error',
@@ -50,10 +38,7 @@ export const test: Test = async ({
     hasText: 'Disable for the entire file: package-json/sort-collections',
   })
   await expect(disableFileAction).toHaveCount(0)
-  await Command.execute(
-    'EditorSourceAction.selectItem',
-    "Fix 'package-json/sort-collections' problem",
-  )
+  await EditorSourceAction.selectItem("Fix 'package-json/sort-collections' problem")
   const text = await FileSystem.readFile(uri)
   JSON.parse(text)
   await Editor.shouldHaveDiagnostics([])

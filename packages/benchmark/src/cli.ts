@@ -3,11 +3,7 @@ import type { BenchmarkOptions } from './types.ts'
 
 const invocationDirectory = process.env['INIT_CWD'] || process.cwd()
 
-const takeValue = (
-  argv: readonly string[],
-  index: number,
-  flag: string,
-): string => {
+const takeValue = (argv: readonly string[], index: number, flag: string): string => {
   const value = argv[index + 1]
   if (!value || value.startsWith('--')) {
     throw new Error(`Missing value for ${flag}`)
@@ -17,11 +13,7 @@ const takeValue = (
 
 const parseTimeout = (value: string): number => {
   const timeout = Number(value)
-  if (
-    !Number.isSafeInteger(timeout) ||
-    timeout < 1 ||
-    String(timeout) !== value
-  ) {
+  if (!Number.isSafeInteger(timeout) || timeout < 1 || String(timeout) !== value) {
     throw new Error('--timeout must be a positive integer')
   }
   return timeout
@@ -39,18 +31,11 @@ interface MutableOptions {
   timeout: number
 }
 
-const parseArgument = (
-  options: MutableOptions,
-  argv: readonly string[],
-  index: number,
-): number => {
+const parseArgument = (options: MutableOptions, argv: readonly string[], index: number): number => {
   const argument = argv[index]
   switch (argument) {
     case '--extension':
-      options.extension = resolve(
-        invocationDirectory,
-        takeValue(argv, index, argument),
-      )
+      options.extension = resolve(invocationDirectory, takeValue(argv, index, argument))
       return index + 2
     case '--file':
       options.file = takeValue(argv, index, argument)
@@ -62,16 +47,10 @@ const parseArgument = (
       options.heap = true
       return index + 1
     case '--memory-budget':
-      options.memoryBudget = resolve(
-        invocationDirectory,
-        takeValue(argv, index, argument),
-      )
+      options.memoryBudget = resolve(invocationDirectory, takeValue(argv, index, argument))
       return index + 2
     case '--output':
-      options.output = resolve(
-        invocationDirectory,
-        takeValue(argv, index, argument),
-      )
+      options.output = resolve(invocationDirectory, takeValue(argv, index, argument))
       return index + 2
     case '--reload':
       options.reload = true
@@ -120,8 +99,7 @@ export const parseArgs = (argv: readonly string[]): BenchmarkOptions => {
   return options
 }
 
-const getHelpText =
-  (): string => `Usage: npm run benchmark -- --repo <repository> --file <relative-path> [options]
+const getHelpText = (): string => `Usage: npm run benchmark -- --repo <repository> --file <relative-path> [options]
 
 Options:
   --extension <path>     Built ESLint extension to measure (default: this checkout)

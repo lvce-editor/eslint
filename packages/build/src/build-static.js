@@ -5,13 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { removeFixtureNodeModules } from './remove-fixture-node-modules.js'
 
 await import('./build.js')
-const sharedProcessPath = join(
-  root,
-  'node_modules',
-  '@lvce-editor',
-  'shared-process',
-  'index.js',
-)
+const sharedProcessPath = join(root, 'node_modules', '@lvce-editor', 'shared-process', 'index.js')
 
 const sharedProcessUrl = pathToFileURL(sharedProcessPath).toString()
 
@@ -31,8 +25,4 @@ const { commitHash } = await exportStatic({
   root,
 })
 
-await cp(
-  path.join(root, 'dist2'),
-  path.join(root, 'dist', commitHash, 'extensions', 'builtin.eslint'),
-  { recursive: true, force: true },
-)
+await cp(path.join(root, 'dist2'), path.join(root, 'dist', commitHash, 'extensions', 'builtin.eslint'), { recursive: true, force: true })

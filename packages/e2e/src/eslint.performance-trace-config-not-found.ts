@@ -2,20 +2,17 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.performance-trace-config-not-found'
 
-export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
+export const test: Test = async ({ Command, Editor, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const uri = `${tmpDir}/test.js`
   await FileSystem.writeFile(uri, 'debugger')
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   await Main.openUri(uri)
 
-  const trace = (await Command.executeExtensionCommand(
-    'eslint.showPerformanceTrace',
-    {
-      text: 'debugger',
-      uri,
-    },
-  )) as PerformanceTrace
+  const trace = (await Command.executeExtensionCommand('eslint.showPerformanceTrace', {
+    text: 'debugger',
+    uri,
+  })) as PerformanceTrace
   await Editor.shouldHaveText(JSON.stringify(trace, null, 2))
   if (
     !trace.configDiscovery ||

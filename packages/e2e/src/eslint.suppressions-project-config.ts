@@ -4,14 +4,10 @@ export const name = 'eslint.suppressions-project-config'
 
 const expectedDiagnostics = []
 
-export const test: Test = async ({ Command, FileSystem, Main }) => {
+export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   const uri = `${tmpDir}/test.js`
@@ -30,8 +26,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
       uri: `${tmpDir}/eslint-suppressions.json`,
     },
     {
-      content:
-        "module.exports = [{ languageOptions: { globals: { value: 'readonly' } }, rules: { eqeqeq: 'error' } }]",
+      content: "module.exports = [{ languageOptions: { globals: { value: 'readonly' } }, rules: { eqeqeq: 'error' } }]",
       uri: `${tmpDir}/eslint.config.js`,
     },
     {
@@ -39,7 +34,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
       uri,
     },
   ])
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   await Main.openUri(uri)
 
   const diagnostics = (await Command.executeExtensionCommand('eslint.lint', {
@@ -50,9 +45,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     source,
     type,
   }))
-  if (
-    JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)
-  ) {
+  if (JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)) {
     throw new Error(`Unexpected diagnostics: ${JSON.stringify(diagnostics)}`)
   }
 }

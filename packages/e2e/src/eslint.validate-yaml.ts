@@ -6,14 +6,10 @@ export const name = 'eslint.validate-yaml'
 // The standalone runner does not provide the installed ESLint extension and workspace package fixture.
 export const skip = 1
 
-export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
+export const test: Test = async ({ Command, Editor, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   await FileSystem.setFiles([
@@ -36,7 +32,7 @@ export const test: Test = async ({ Command, Editor, FileSystem, Main }) => {
       uri: `${tmpDir}/test.yml`,
     },
   ])
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   const uri = `${tmpDir}/test.yml`
   await Main.openUri(uri)
 

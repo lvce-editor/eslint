@@ -7,14 +7,10 @@ export const skip = 1
 
 const expectedDiagnostics = []
 
-export const test: Test = async ({ Command, FileSystem, Main }) => {
+export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
-  const eslintEntry = decodeURIComponent(
-    new URL(
-      import.meta.resolve('../../../node_modules/eslint/lib/api.js'),
-    ).pathname.replace(/^\/remote/, ''),
-  )
+  const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
   await FileSystem.mkdir(`${tmpDir}/node_modules`)
   await FileSystem.mkdir(eslintDirectory)
   await FileSystem.setFiles([
@@ -29,7 +25,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
   ])
   const uri = `${tmpDir}/test.js`
   await FileSystem.writeFile(uri, '')
-  await Command.execute('Workspace.setUri', tmpDir)
+  await Workspace.setUri(tmpDir)
   await Main.openUri(uri)
 
   const text = await FileSystem.readFile(uri)
@@ -41,12 +37,8 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     readonly severity: string
     readonly source: string
   }[]
-  const actualDiagnostics = diagnostics.map(
-    ({ message, severity, source }) => ({ message, severity, source }),
-  )
-  if (
-    JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)
-  ) {
+  const actualDiagnostics = diagnostics.map(({ message, severity, source }) => ({ message, severity, source }))
+  if (JSON.stringify(actualDiagnostics) !== JSON.stringify(expectedDiagnostics)) {
     throw new Error(`Unexpected diagnostics: ${JSON.stringify(diagnostics)}`)
   }
 }

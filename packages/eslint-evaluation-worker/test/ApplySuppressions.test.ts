@@ -16,20 +16,14 @@ const lint = (text: string) => {
   })
 }
 
-const createSuppressions = (
-  suppressions: LoadedSuppressions['suppressions'],
-  baseDirectory = '/workspace',
-): LoadedSuppressions => ({ baseDirectory, suppressions })
+const createSuppressions = (suppressions: LoadedSuppressions['suppressions'], baseDirectory = '/workspace'): LoadedSuppressions => ({
+  baseDirectory,
+  suppressions,
+})
 
 test('preserves messages when no suppressions were loaded', () => {
   const messages = lint('debugger')
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      undefined,
-    ),
-  ).toBe(messages)
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', undefined)).toBe(messages)
 })
 
 test('suppresses an error when the current count equals the stored count', () => {
@@ -37,13 +31,7 @@ test('suppresses an error when the current count equals the stored count', () =>
   const suppressions = createSuppressions({
     'test.js': { 'no-debugger': { count: 1 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      suppressions,
-    ),
-  ).toEqual([])
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', suppressions)).toEqual([])
 })
 
 test('suppresses an error when the current count is below the stored count', () => {
@@ -51,13 +39,7 @@ test('suppresses an error when the current count is below the stored count', () 
   const suppressions = createSuppressions({
     'test.js': { 'no-debugger': { count: 2 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      suppressions,
-    ),
-  ).toEqual([])
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', suppressions)).toEqual([])
 })
 
 test('reports every error when the current count exceeds the stored count', () => {
@@ -65,13 +47,7 @@ test('reports every error when the current count exceeds the stored count', () =
   const suppressions = createSuppressions({
     'test.js': { 'no-debugger': { count: 1 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      suppressions,
-    ),
-  ).toEqual(messages)
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', suppressions)).toEqual(messages)
 })
 
 test('does not suppress warnings', () => {
@@ -79,13 +55,7 @@ test('does not suppress warnings', () => {
   const suppressions = createSuppressions({
     'test.js': { 'no-unused-vars': { count: 1 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      suppressions,
-    ),
-  ).toEqual(messages)
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', suppressions)).toEqual(messages)
 })
 
 test('suppresses only matching rules', () => {
@@ -93,13 +63,7 @@ test('suppresses only matching rules', () => {
   const suppressions = createSuppressions({
     'test.js': { 'no-debugger': { count: 1 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      suppressions,
-    ).map((message) => message.ruleId),
-  ).toEqual(['no-undef'])
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', suppressions).map((message) => message.ruleId)).toEqual(['no-undef'])
 })
 
 test('uses paths relative to the suppressions file directory', () => {
@@ -107,28 +71,13 @@ test('uses paths relative to the suppressions file directory', () => {
   const suppressions = createSuppressions({
     'src/test.js': { 'no-debugger': { count: 1 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/src/test.js',
-      suppressions,
-    ),
-  ).toEqual([])
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/src/test.js', suppressions)).toEqual([])
 })
 
 test('supports uri base directories', () => {
   const messages = lint('debugger')
-  const suppressions = createSuppressions(
-    { 'src/test.js': { 'no-debugger': { count: 1 } } },
-    'memfs:///workspace',
-  )
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/src/test.js',
-      suppressions,
-    ),
-  ).toEqual([])
+  const suppressions = createSuppressions({ 'src/test.js': { 'no-debugger': { count: 1 } } }, 'memfs:///workspace')
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/src/test.js', suppressions)).toEqual([])
 })
 
 test('ignores suppressions for a different file', () => {
@@ -136,13 +85,7 @@ test('ignores suppressions for a different file', () => {
   const suppressions = createSuppressions({
     'other.js': { 'no-debugger': { count: 1 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      suppressions,
-    ),
-  ).toEqual(messages)
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', suppressions)).toEqual(messages)
 })
 
 test('ignores zero-count suppressions', () => {
@@ -150,11 +93,5 @@ test('ignores zero-count suppressions', () => {
   const suppressions = createSuppressions({
     'test.js': { 'no-debugger': { count: 0 } },
   })
-  expect(
-    ApplySuppressions.applySuppressions(
-      messages,
-      '/workspace/test.js',
-      suppressions,
-    ),
-  ).toEqual(messages)
+  expect(ApplySuppressions.applySuppressions(messages, '/workspace/test.js', suppressions)).toEqual(messages)
 })

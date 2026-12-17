@@ -13,8 +13,7 @@ type CommonJsModule = {
 
 type VirtualFile = NonNullable<ModuleGraph['files']>[string]
 
-export const removeSourceMappingURL = (source: string): string =>
-  source.replaceAll(/^[\t ]*\/\/[#@]\s*sourceMappingURL=[^\r\n]*/gm, '')
+export const removeSourceMappingURL = (source: string): string => source.replaceAll(/^[\t ]*\/\/[#@]\s*sourceMappingURL=[^\r\n]*/gm, '')
 
 interface RuntimeState {
   readonly deferredFiles: Record<string, 'base64' | 'utf8'>
@@ -39,16 +38,9 @@ interface ImportStarWrapper {
   readonly namespace: unknown
 }
 
-type ImportStarWrapperCache = (
-  importStar: (module: unknown) => unknown,
-  helperKey: string,
-  module: unknown,
-) => unknown
+type ImportStarWrapperCache = (importStar: (module: unknown) => unknown, helperKey: string, module: unknown) => unknown
 
-const haveSameImportStarShape = (
-  previous: ImportStarWrapper,
-  module: object,
-): boolean => {
+const haveSameImportStarShape = (previous: ImportStarWrapper, module: object): boolean => {
   const keys = Object.getOwnPropertyNames(module)
   let propertyIndex = 0
   for (const key of keys) {
@@ -86,26 +78,12 @@ const haveSameImportStarShape = (
 
 const createImportStarWrapperCache =
   (cache: WeakMap<object, Map<string, ImportStarWrapper>>) =>
-  (
-    importStar: (module: unknown) => unknown,
-    helperKey: string,
-    module: unknown,
-  ): unknown => {
-    if (
-      module === null ||
-      (typeof module !== 'object' && typeof module !== 'function')
-    ) {
+  (importStar: (module: unknown) => unknown, helperKey: string, module: unknown): unknown => {
+    if (module === null || (typeof module !== 'object' && typeof module !== 'function')) {
       return importStar(module)
     }
-    const esModuleDescriptor = Object.getOwnPropertyDescriptor(
-      module,
-      '__esModule',
-    )
-    if (
-      (esModuleDescriptor && 'get' in esModuleDescriptor) ||
-      (!esModuleDescriptor && '__esModule' in module) ||
-      esModuleDescriptor?.value
-    ) {
+    const esModuleDescriptor = Object.getOwnPropertyDescriptor(module, '__esModule')
+    if ((esModuleDescriptor && 'get' in esModuleDescriptor) || (!esModuleDescriptor && '__esModule' in module) || esModuleDescriptor?.value) {
       return importStar(module)
     }
     let wrappers = cache.get(module)
@@ -113,12 +91,8 @@ const createImportStarWrapperCache =
     if (existing && haveSameImportStarShape(existing, module)) {
       return existing.namespace
     }
-    const keys = Object.getOwnPropertyNames(module).filter(
-      (key) => key !== 'default',
-    )
-    const descriptors = keys.map((key) =>
-      Object.getOwnPropertyDescriptor(module, key),
-    )
+    const keys = Object.getOwnPropertyNames(module).filter((key) => key !== 'default')
+    const descriptors = keys.map((key) => Object.getOwnPropertyDescriptor(module, key))
     const namespace = importStar(module)
     if (!wrappers) {
       wrappers = new Map()
@@ -164,9 +138,7 @@ export interface ModuleCompatibilityRuntime {
   hasPending: () => boolean
 }
 
-const createDeferredSyncRuntime = (
-  loadWorker: (path: string) => void,
-): ModuleCompatibilityRuntime & { readonly adapter: object } => {
+const createDeferredSyncRuntime = (loadWorker: (path: string) => void): ModuleCompatibilityRuntime & { readonly adapter: object } => {
   const callbacks = new Map<string, (...args: unknown[]) => Promise<unknown>>()
   const pending = new Map<string, DeferredRequest>()
   const results = new Map<string, unknown>()
@@ -217,9 +189,7 @@ const createDeferredSyncRuntime = (
             callback = callbacks.get(request.workerPath)
           }
           if (!callback) {
-            throw new Error(
-              `CSpell worker did not register a handler: ${request.workerPath}`,
-            )
+            throw new Error(`CSpell worker did not register a handler: ${request.workerPath}`)
           }
           rememberResult(request.key, await callback(...request.arguments))
         }
@@ -229,16 +199,12 @@ const createDeferredSyncRuntime = (
   }
 }
 
-const clearImmediate = (
-  handle: ReturnType<typeof setTimeout> | number,
-): void => {
+const clearImmediate = (handle: ReturnType<typeof setTimeout> | number): void => {
   clearTimeout(handle)
 }
 
-const setImmediate = <Args extends readonly unknown[]>(
-  callback: (...args: Args) => void,
-  ...args: Args
-): ReturnType<typeof setTimeout> | number => setTimeout(callback, 0, ...args)
+const setImmediate = <Args extends readonly unknown[]>(callback: (...args: Args) => void, ...args: Args): ReturnType<typeof setTimeout> | number =>
+  setTimeout(callback, 0, ...args)
 
 // Browsers throw "Illegal invocation" when native timers run with a receiver
 // other than the global object. Node allows this, so dependencies such as
@@ -246,36 +212,22 @@ const setImmediate = <Args extends readonly unknown[]>(
 // `{ ...ts.sys, setTimeout }.setTimeout(...)`. Give modules wrappers that
 // always call the global functions with the correct receiver.
 const timerGlobals = {
-  clearInterval: (
-    ...args: Parameters<typeof globalThis.clearInterval>
-  ): void => {
+  clearInterval: (...args: Parameters<typeof globalThis.clearInterval>): void => {
     globalThis.clearInterval(...args)
   },
   clearTimeout: (...args: Parameters<typeof globalThis.clearTimeout>): void => {
     globalThis.clearTimeout(...args)
   },
-  queueMicrotask: (
-    ...args: Parameters<typeof globalThis.queueMicrotask>
-  ): void => {
+  queueMicrotask: (...args: Parameters<typeof globalThis.queueMicrotask>): void => {
     globalThis.queueMicrotask(...args)
   },
-  setInterval: (
-    ...args: Parameters<typeof globalThis.setInterval>
-  ): ReturnType<typeof globalThis.setInterval> =>
-    globalThis.setInterval(...args),
-  setTimeout: (
-    ...args: Parameters<typeof globalThis.setTimeout>
-  ): ReturnType<typeof globalThis.setTimeout> => globalThis.setTimeout(...args),
+  setInterval: (...args: Parameters<typeof globalThis.setInterval>): ReturnType<typeof globalThis.setInterval> => globalThis.setInterval(...args),
+  setTimeout: (...args: Parameters<typeof globalThis.setTimeout>): ReturnType<typeof globalThis.setTimeout> => globalThis.setTimeout(...args),
 }
 
-const resolutionKey = (parent: string, specifier: string): string =>
-  `${parent}\0${specifier}`
+const resolutionKey = (parent: string, specifier: string): string => `${parent}\0${specifier}`
 
-const appendPathPart = (
-  parts: string[],
-  part: string,
-  absolute: boolean,
-): void => {
+const appendPathPart = (parts: string[], part: string, absolute: boolean): void => {
   if (part !== '..') {
     parts.push(part)
     return
@@ -301,9 +253,7 @@ const normalizePathModulePath = (path: string): string => {
   if (!normalized) {
     normalized = absolute ? '/' : '.'
   }
-  return normalized !== '/' && path.endsWith('/')
-    ? `${normalized}/`
-    : normalized
+  return normalized !== '/' && path.endsWith('/') ? `${normalized}/` : normalized
 }
 
 const dirnamePathModulePath = (path: string): string => {
@@ -312,9 +262,7 @@ const dirnamePathModulePath = (path: string): string => {
   if (normalized === '/') {
     return normalized
   }
-  const withoutTrailingSeparator = normalized.endsWith('/')
-    ? normalized.slice(0, -1)
-    : normalized
+  const withoutTrailingSeparator = normalized.endsWith('/') ? normalized.slice(0, -1) : normalized
   const index = withoutTrailingSeparator.lastIndexOf('/')
   if (index === -1) {
     return '.'
@@ -322,10 +270,7 @@ const dirnamePathModulePath = (path: string): string => {
   return index === 0 ? '/' : withoutTrailingSeparator.slice(0, index)
 }
 
-const assert = (
-  value: unknown,
-  message = 'Assertion failed',
-): asserts value => {
+const assert = (value: unknown, message = 'Assertion failed'): asserts value => {
   if (!value) {
     throw new Error(message)
   }
@@ -336,10 +281,8 @@ const createPathModule = (cwd: string) => ({
   delimiter: ':',
   dirname: dirnamePathModulePath,
   extname: Path.extname,
-  isAbsolute: (path: string): boolean =>
-    path.startsWith('/') || Path.isUri(path),
-  join: (...paths: readonly string[]): string =>
-    normalizePathModulePath(paths.join('/')),
+  isAbsolute: (path: string): boolean => path.startsWith('/') || Path.isUri(path),
+  join: (...paths: readonly string[]): string => normalizePathModulePath(paths.join('/')),
   normalize: normalizePathModulePath,
   parse: (path: string) => {
     const base = Path.basename(path)
@@ -370,9 +313,7 @@ const createPathModule = (cwd: string) => ({
 })
 
 const childProcessesUnavailable = (): never => {
-  throw new Error(
-    'Child processes are not available in the ESLint config sandbox',
-  )
+  throw new Error('Child processes are not available in the ESLint config sandbox')
 }
 
 const createHash = () => {
@@ -394,9 +335,7 @@ const createHash = () => {
 }
 
 const workerThreadsUnavailable = (): never => {
-  throw new Error(
-    'Worker threads are not available in the ESLint config sandbox',
-  )
+  throw new Error('Worker threads are not available in the ESLint config sandbox')
 }
 
 const writeUnavailable = (): never => {
@@ -439,13 +378,7 @@ const createOutputStream = (fd: number) => ({
 
 const isIPv4 = (value: string): boolean => {
   const parts = value.split('.')
-  return (
-    parts.length === 4 &&
-    parts.every(
-      (part) =>
-        /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255,
-    )
-  )
+  return parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255)
 }
 
 const isIPv6 = (value: string): boolean => {
@@ -458,12 +391,7 @@ const isIPv6 = (value: string): boolean => {
   }
   const parts = value.split(':').filter(Boolean)
   const expectedMaximum = value.includes('::') ? 7 : 8
-  return (
-    parts.length <= expectedMaximum &&
-    parts.every((part) =>
-      part.includes('.') ? isIPv4(part) : /^[\dA-Fa-f]{1,4}$/.test(part),
-    )
-  )
+  return parts.length <= expectedMaximum && parts.every((part) => (part.includes('.') ? isIPv4(part) : /^[\dA-Fa-f]{1,4}$/.test(part)))
 }
 
 const isIP = (value: string): 0 | 4 | 6 => {
@@ -473,11 +401,7 @@ const isIP = (value: string): 0 | 4 | 6 => {
   return isIPv6(value) ? 6 : 0
 }
 
-const isDeepStrictEqual = (
-  actual: unknown,
-  expected: unknown,
-  seen = new WeakMap<object, object>(),
-): boolean => {
+const isDeepStrictEqual = (actual: unknown, expected: unknown, seen = new WeakMap<object, object>()): boolean => {
   if (Object.is(actual, expected)) {
     return true
   }
@@ -491,41 +415,28 @@ const isDeepStrictEqual = (
     return false
   }
   if (actual instanceof RegExp && expected instanceof RegExp) {
-    return (
-      actual.source === expected.source &&
-      actual.flags === expected.flags &&
-      actual.lastIndex === expected.lastIndex
-    )
+    return actual.source === expected.source && actual.flags === expected.flags && actual.lastIndex === expected.lastIndex
   }
   const seenExpected = seen.get(actual)
   if (seenExpected) {
     return seenExpected === expected
   }
   seen.set(actual, expected)
-  const actualKeys = Reflect.ownKeys(actual).filter((key) =>
-    Object.prototype.propertyIsEnumerable.call(actual, key),
-  )
-  const expectedKeys = Reflect.ownKeys(expected).filter((key) =>
-    Object.prototype.propertyIsEnumerable.call(expected, key),
-  )
+  const actualKeys = Reflect.ownKeys(actual).filter((key) => Object.prototype.propertyIsEnumerable.call(actual, key))
+  const expectedKeys = Reflect.ownKeys(expected).filter((key) => Object.prototype.propertyIsEnumerable.call(expected, key))
   return (
     actualKeys.length === expectedKeys.length &&
     actualKeys.every(
       (key) =>
         expectedKeys.includes(key) &&
-        isDeepStrictEqual(
-          (actual as Record<PropertyKey, unknown>)[key],
-          (expected as Record<PropertyKey, unknown>)[key],
-          seen,
-        ),
+        isDeepStrictEqual((actual as Record<PropertyKey, unknown>)[key], (expected as Record<PropertyKey, unknown>)[key], seen),
     )
   )
 }
 
 const createVirtualProcess = (entry: string) => {
   const startTime = globalThis.performance.now()
-  const getElapsedNanoseconds = (): number =>
-    Math.floor((globalThis.performance.now() - startTime) * 1_000_000)
+  const getElapsedNanoseconds = (): number => Math.floor((globalThis.performance.now() - startTime) * 1_000_000)
   const hrtime = Object.assign(
     (previous?: readonly [number, number]): [number, number] => {
       const elapsed = getElapsedNanoseconds()
@@ -576,18 +487,11 @@ const decodeBase64 = (content: string): Uint8Array => {
   return Uint8Array.from(binary, (character) => character.codePointAt(0)!)
 }
 
-const encodeVirtualFile = (
-  content: NonNullable<ModuleGraph['files']>[string],
-): Buffer => {
-  return typeof content === 'string'
-    ? Buffer.from(content, 'utf8')
-    : Buffer.from(decodeBase64(content.content))
+const encodeVirtualFile = (content: NonNullable<ModuleGraph['files']>[string]): Buffer => {
+  return typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(decodeBase64(content.content))
 }
 
-const createBuiltins = (
-  state: RuntimeState,
-  entry: string,
-): Readonly<Record<string, unknown>> => {
+const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<string, unknown>> => {
   const path = createPathModule(Path.dirname(Path.toFileSystemPath(entry)))
   const toVirtualPath = (filePath: string): string => {
     if (Path.isUri(entry) && filePath.startsWith('/')) {
@@ -613,10 +517,7 @@ const createBuiltins = (
     if (!exists) state.programFiles.request('stat', normalized)
     return exists
   }
-  const readFileSync = (
-    filePath: string,
-    encoding?: string,
-  ): string | Buffer => {
+  const readFileSync = (filePath: string, encoding?: string): string | Buffer => {
     const normalized = toVirtualPath(filePath)
     state.programFiles.read(normalized)
     const staged = state.programFiles.getFile(normalized)
@@ -628,10 +529,7 @@ const createBuiltins = (
     const buffer = encodeVirtualFile(content)
     return encoding ? buffer.toString(encoding) : buffer
   }
-  const readdirSync = (
-    directory: string,
-    options?: string | { readonly withFileTypes?: boolean },
-  ): readonly unknown[] => {
+  const readdirSync = (directory: string, options?: string | { readonly withFileTypes?: boolean }): readonly unknown[] => {
     const normalized = toVirtualPath(directory).replace(/\/$/, '')
     state.programFiles.request('directory', normalized)
     const entries = [...(state.virtualDirectoryEntries.get(normalized) ?? [])]
@@ -652,12 +550,9 @@ const createBuiltins = (
     }
     return entries
   }
-  const realpathSync = Object.assign(
-    (path: string): string => Path.normalize(path),
-    {
-      native: (path: string): string => Path.normalize(path),
-    },
-  )
+  const realpathSync = Object.assign((path: string): string => Path.normalize(path), {
+    native: (path: string): string => Path.normalize(path),
+  })
   const statSync = (path: string) => {
     const normalized = toVirtualPath(path).replace(/\/$/, '')
     const isFile =
@@ -668,9 +563,7 @@ const createBuiltins = (
       Object.hasOwn(state.deferredFiles, normalized)
     const isDirectory = state.virtualDirectories.has(normalized)
     if (!isFile && !isDirectory) state.programFiles.request('stat', normalized)
-    const size = Object.hasOwn(state.files, normalized)
-      ? encodeVirtualFile(state.files[normalized]).length
-      : 0
+    const size = Object.hasOwn(state.files, normalized) ? encodeVirtualFile(state.files[normalized]).length : 0
     return {
       isDirectory: (): boolean => isDirectory,
       isFile: (): boolean => isFile,
@@ -689,14 +582,8 @@ const createBuiltins = (
     writeFileSync: writeUnavailable,
   }
   const fsPromises = {
-    readdir: async (
-      directory: string,
-      options?: string | { readonly withFileTypes?: boolean },
-    ) => readdirSync(directory, options),
-    readFile: async (
-      filePath: string,
-      encoding?: string,
-    ): Promise<string | Buffer> => {
+    readdir: async (directory: string, options?: string | { readonly withFileTypes?: boolean }) => readdirSync(directory, options),
+    readFile: async (filePath: string, encoding?: string): Promise<string | Buffer> => {
       const normalized = toVirtualPath(filePath)
       const deferredEncoding = state.deferredFiles[normalized]
       if (!deferredEncoding || Object.hasOwn(state.files, normalized)) {
@@ -704,15 +591,9 @@ const createBuiltins = (
       }
       // The content belongs to the requesting CSpell reader, not the graph or
       // runtime. Keep only discovery metadata after parsing the dictionary.
-      const method =
-        deferredEncoding === 'base64'
-          ? 'FileSystem.readFileAsBase64'
-          : 'FileSystem.readFile'
+      const method = deferredEncoding === 'base64' ? 'FileSystem.readFileAsBase64' : 'FileSystem.readFile'
       const content = await Rpc.invoke<string>(method, normalized)
-      const buffer =
-        deferredEncoding === 'base64'
-          ? Buffer.from(decodeBase64(content))
-          : Buffer.from(content, 'utf8')
+      const buffer = deferredEncoding === 'base64' ? Buffer.from(decodeBase64(content)) : Buffer.from(content, 'utf8')
       return encoding ? buffer.toString(encoding) : buffer
     },
     stat: async (filePath: string) => statSync(filePath),
@@ -734,11 +615,7 @@ const createBuiltins = (
       return this.store
     }
 
-    run<Args extends readonly unknown[], R>(
-      store: T,
-      callback: (...args: Args) => R,
-      ...args: Args
-    ): R {
+    run<Args extends readonly unknown[], R>(store: T, callback: (...args: Args) => R, ...args: Args): R {
       const previous = this.store
       this.store = store
       try {
@@ -753,10 +630,7 @@ const createBuiltins = (
     optionsOrCallback: object | ((error: Error | null, data: Buffer) => void),
     optionalCallback?: (error: Error | null, data: Buffer) => void,
   ): void => {
-    const callback =
-      typeof optionsOrCallback === 'function'
-        ? optionsOrCallback
-        : optionalCallback
+    const callback = typeof optionsOrCallback === 'function' ? optionsOrCallback : optionalCallback
     if (!callback) {
       throw new TypeError('The gzip callback is required')
     }
@@ -764,10 +638,7 @@ const createBuiltins = (
       try {
         callback(null, Buffer.from(gzip(input)))
       } catch (error) {
-        callback(
-          error instanceof Error ? error : new Error(String(error)),
-          Buffer.alloc(0),
-        )
+        callback(error instanceof Error ? error : new Error(String(error)), Buffer.alloc(0))
       }
     })
   }
@@ -785,10 +656,7 @@ const createBuiltins = (
     }
   }
   class EventEmitter {
-    readonly listeners = new Map<
-      string | symbol,
-      Array<(...args: unknown[]) => void>
-    >()
+    readonly listeners = new Map<string | symbol, Array<(...args: unknown[]) => void>>()
 
     emit(event: string | symbol, ...args: unknown[]): boolean {
       const listeners = this.listeners.get(event) ?? []
@@ -809,10 +677,7 @@ const createBuiltins = (
       return this
     }
 
-    removeListener(
-      event: string | symbol,
-      listener: (...args: unknown[]) => void,
-    ): this {
+    removeListener(event: string | symbol, listener: (...args: unknown[]) => void): this {
       const listeners = this.listeners.get(event) ?? []
       const index = listeners.indexOf(listener)
       if (index !== -1) {
@@ -842,21 +707,12 @@ const createBuiltins = (
   })
   // The shared assert function must not own callbacks capturing this runtime.
   // Export getters can otherwise keep an older runtime alive through it too.
-  const assertModule = Object.assign(
-    (value: unknown, message?: string): void => assert(value, message),
-    {
-      deepStrictEqual: (
-        actual: unknown,
-        expected: unknown,
-        message?: string,
-      ): void => assert(isDeepStrictEqual(actual, expected), message),
-      equal: (actual: unknown, expected: unknown): void =>
-        assert(actual == expected),
-      ok: assert,
-      strictEqual: (actual: unknown, expected: unknown): void =>
-        assert(actual === expected),
-    },
-  )
+  const assertModule = Object.assign((value: unknown, message?: string): void => assert(value, message), {
+    deepStrictEqual: (actual: unknown, expected: unknown, message?: string): void => assert(isDeepStrictEqual(actual, expected), message),
+    equal: (actual: unknown, expected: unknown): void => assert(actual == expected),
+    ok: assert,
+    strictEqual: (actual: unknown, expected: unknown): void => assert(actual === expected),
+  })
   const utilTypes = {
     isRegExp: (value: unknown): value is RegExp => value instanceof RegExp,
   }
@@ -922,9 +778,7 @@ const createBuiltins = (
     'node:url': {
       fileURLToPath: (url: string | URL): string => {
         const parsed = new URL(url)
-        return parsed.protocol === 'file:'
-          ? decodeURIComponent(parsed.pathname)
-          : parsed.href
+        return parsed.protocol === 'file:' ? decodeURIComponent(parsed.pathname) : parsed.href
       },
       pathToFileURL: (filePath: string): URL => {
         if (/^[a-z][a-z\d+.-]*:\/\//i.test(filePath)) {
@@ -963,12 +817,7 @@ const createBuiltins = (
 }
 
 const getDefaultExport = (value: unknown): unknown => {
-  if (
-    value &&
-    typeof value === 'object' &&
-    '__esModule' in value &&
-    'default' in value
-  ) {
+  if (value && typeof value === 'object' && '__esModule' in value && 'default' in value) {
     return value.default
   }
   return value
@@ -985,30 +834,18 @@ const fingerprint = (source: string): string => {
   return `${source.length}:${first >>> 0}:${second >>> 0}`
 }
 
-const getTypeScriptDependencyFingerprint = (
-  state: RuntimeState,
-  text: string,
-): string => {
+const getTypeScriptDependencyFingerprint = (state: RuntimeState, text: string): string => {
   const dependencies: unknown[] = []
   for (const [path, module] of state.evaluatedModules) {
     if (!path.endsWith('/typescript/lib/typescript.js')) continue
-    const compiler =
-      module.exports as PrepareTypeScriptLibraries.TypeScriptCompiler
+    const compiler = module.exports as PrepareTypeScriptLibraries.TypeScriptCompiler
     const info = compiler.preProcessFile(text, true, true)
-    const directives = [
-      info.importedFiles,
-      info.libReferenceDirectives,
-      info.referencedFiles,
-      info.typeReferenceDirectives,
-    ]
+    const directives = [info.importedFiles, info.libReferenceDirectives, info.referencedFiles, info.typeReferenceDirectives]
     dependencies.push([
       path,
       // eslint-disable-next-line @typescript-eslint/no-deprecated -- Older project TypeScript versions report the no-default-lib directive here.
       info.isLibFile,
-      ...directives.map(
-        (references: readonly { readonly fileName: string }[]) =>
-          references.map(({ fileName }) => fileName),
-      ),
+      ...directives.map((references: readonly { readonly fileName: string }[]) => references.map(({ fileName }) => fileName)),
     ])
   }
   return fingerprint(JSON.stringify(dependencies))
@@ -1019,8 +856,7 @@ const addVirtualPath = (state: RuntimeState, filePath: string): void => {
   let parent = Path.dirname(child)
   while (parent !== child) {
     state.virtualDirectories.add(parent)
-    const entries =
-      state.virtualDirectoryEntries.get(parent) ?? new Set<string>()
+    const entries = state.virtualDirectoryEntries.get(parent) ?? new Set<string>()
     entries.add(Path.basename(child))
     state.virtualDirectoryEntries.set(parent, entries)
     child = parent
@@ -1032,45 +868,28 @@ const areVirtualFilesEqual = (a: VirtualFile, b: VirtualFile): boolean => {
   if (typeof a === 'string') {
     return a === b
   }
-  return (
-    typeof b !== 'string' &&
-    a.encoding === b.encoding &&
-    a.content === b.content
-  )
+  return typeof b !== 'string' && a.encoding === b.encoding && a.content === b.content
 }
 
-const mergeFiles = (
-  state: RuntimeState,
-  files: Readonly<Record<string, VirtualFile>>,
-): void => {
+const mergeFiles = (state: RuntimeState, files: Readonly<Record<string, VirtualFile>>): void => {
   for (const [rawPath, source] of Object.entries(files)) {
     const path = Path.normalize(rawPath)
-    const hasChanged =
-      Object.hasOwn(state.files, path) &&
-      !areVirtualFilesEqual(state.files[path], source)
+    const hasChanged = Object.hasOwn(state.files, path) && !areVirtualFilesEqual(state.files[path], source)
     if (hasChanged) {
-      throw new ModuleRuntimeConflictError(
-        `Virtual file changed while evaluating the project: ${path}`,
-      )
+      throw new ModuleRuntimeConflictError(`Virtual file changed while evaluating the project: ${path}`)
     }
     state.files[path] = source
     addVirtualPath(state, path)
   }
 }
 
-const mergeExecutables = (
-  state: RuntimeState,
-  sources: Readonly<Record<string, string>>,
-  target: Record<string, string>,
-): void => {
+const mergeExecutables = (state: RuntimeState, sources: Readonly<Record<string, string>>, target: Record<string, string>): void => {
   for (const [rawPath, source] of Object.entries(sources)) {
     const path = Path.normalize(rawPath)
     const nextFingerprint = fingerprint(source)
     const existingFingerprint = state.executableFingerprints.get(path)
     if (existingFingerprint && existingFingerprint !== nextFingerprint) {
-      throw new ModuleRuntimeConflictError(
-        `Module changed while evaluating the project: ${path}`,
-      )
+      throw new ModuleRuntimeConflictError(`Module changed while evaluating the project: ${path}`)
     }
     state.executableFingerprints.set(path, nextFingerprint)
     if (!state.evaluatedModules.has(path)) {
@@ -1085,26 +904,15 @@ const mergeExecutables = (
   }
 }
 
-const mergeResolutions = (
-  state: RuntimeState,
-  resolutions: Readonly<Record<string, string>>,
-): void => {
+const mergeResolutions = (state: RuntimeState, resolutions: Readonly<Record<string, string>>): void => {
   for (const [rawKey, rawResolved] of Object.entries(resolutions)) {
     const separatorIndex = rawKey.indexOf('\0')
     const parent = Path.normalize(rawKey.slice(0, separatorIndex))
     const specifier = rawKey.slice(separatorIndex + 1)
     const key = resolutionKey(parent, specifier)
-    const resolved =
-      rawResolved.startsWith('node:') || rawResolved.startsWith('compat:')
-        ? rawResolved
-        : Path.normalize(rawResolved)
-    if (
-      Object.hasOwn(state.resolutions, key) &&
-      state.resolutions[key] !== resolved
-    ) {
-      throw new ModuleRuntimeConflictError(
-        `Module resolution changed while evaluating the project: ${parent} -> ${specifier}`,
-      )
+    const resolved = rawResolved.startsWith('node:') || rawResolved.startsWith('compat:') ? rawResolved : Path.normalize(rawResolved)
+    if (Object.hasOwn(state.resolutions, key) && state.resolutions[key] !== resolved) {
+      throw new ModuleRuntimeConflictError(`Module resolution changed while evaluating the project: ${parent} -> ${specifier}`)
     }
     state.resolutions[key] = resolved
   }
@@ -1144,9 +952,7 @@ const createState = (): RuntimeState => {
     evaluatedModules: new Map(),
     executableFingerprints: new Map(),
     files: {},
-    importStarWrapperCache: createImportStarWrapperCache(
-      new WeakMap<object, Map<string, ImportStarWrapper>>(),
-    ),
+    importStarWrapperCache: createImportStarWrapperCache(new WeakMap<object, Map<string, ImportStarWrapper>>()),
     knownFiles: new Set(),
     lazyModules: {},
     modules: {},
@@ -1175,10 +981,7 @@ const createState = (): RuntimeState => {
   return state
 }
 
-const evaluateGraph = (
-  state: RuntimeState,
-  graph: ModuleGraph,
-): EvaluatedModuleGraph => {
+const evaluateGraph = (state: RuntimeState, graph: ModuleGraph): EvaluatedModuleGraph => {
   const entry = mergeGraph(state, graph)
   const deferredEntries = Object.entries(graph.deferredFiles ?? {})
   for (const [path, encoding] of deferredEntries) {
@@ -1188,9 +991,7 @@ const evaluateGraph = (
   }
   const builtins = createBuiltins(state, entry)
   const resolvePreloadedPath = (specifier: string): string | undefined => {
-    const path = specifier.startsWith('file:')
-      ? decodeURIComponent(new URL(specifier).pathname)
-      : specifier.split(/[?#]/, 1)[0]
+    const path = specifier.startsWith('file:') ? decodeURIComponent(new URL(specifier).pathname) : specifier.split(/[?#]/, 1)[0]
     if (!path.startsWith('/') && !Path.isUri(path)) {
       return undefined
     }
@@ -1206,11 +1007,7 @@ const evaluateGraph = (
       Path.join(normalized, 'index.mjs'),
       Path.join(normalized, 'index.json'),
     ]
-    return candidates.find(
-      (candidate) =>
-        state.executableFingerprints.has(candidate) ||
-        state.evaluatedModules.has(candidate),
-    )
+    return candidates.find((candidate) => state.executableFingerprints.has(candidate) || state.evaluatedModules.has(candidate))
   }
   const resolveKnownSpecifier = (specifier: string): string | undefined => {
     const suffix = `\0${specifier}`
@@ -1237,16 +1034,11 @@ const evaluateGraph = (
     if (cached) {
       return cached.exports
     }
-    if (
-      !Object.hasOwn(state.modules, id) &&
-      !Object.hasOwn(state.lazyModules, id)
-    ) {
+    if (!Object.hasOwn(state.modules, id) && !Object.hasOwn(state.lazyModules, id)) {
       throw new Error(`Module is not in the preloaded graph: ${id}`)
     }
     const source = state.modules[id] ?? state.lazyModules[id]
-    const sourceContainer = Object.hasOwn(state.modules, id)
-      ? state.modules
-      : state.lazyModules
+    const sourceContainer = Object.hasOwn(state.modules, id) ? state.modules : state.lazyModules
     const module: CommonJsModule = { exports: {} }
     state.evaluatedModules.set(id, module)
     try {
@@ -1266,21 +1058,16 @@ const evaluateGraph = (
           return {
             builtinModules,
             createRequire: () => require,
-            isBuiltin: (id: string): boolean =>
-              Boolean(builtins[id.startsWith('node:') ? id : `node:${id}`]),
+            isBuiltin: (id: string): boolean => Boolean(builtins[id.startsWith('node:') ? id : `node:${id}`]),
           }
         }
-        const normalizedBuiltin = specifier.startsWith('node:')
-          ? specifier
-          : `node:${specifier}`
+        const normalizedBuiltin = specifier.startsWith('node:') ? specifier : `node:${specifier}`
         if (builtins[normalizedBuiltin]) {
           return builtins[normalizedBuiltin]
         }
         const resolved = state.resolutions[resolutionKey(id, specifier)]
         if (!resolved) {
-          const dynamicPath = specifier.startsWith('.')
-            ? Path.join(Path.dirname(id), specifier)
-            : specifier
+          const dynamicPath = specifier.startsWith('.') ? Path.join(Path.dirname(id), specifier) : specifier
           const preloadedPath = resolvePreloadedPath(dynamicPath)
           if (preloadedPath) {
             return load(preloadedPath)
@@ -1298,17 +1085,13 @@ const evaluateGraph = (
         '.json': undefined,
       })
       require.resolve = (specifier: string): string => {
-        const normalizedBuiltin = specifier.startsWith('node:')
-          ? specifier
-          : `node:${specifier}`
+        const normalizedBuiltin = specifier.startsWith('node:') ? specifier : `node:${specifier}`
         if (builtins[normalizedBuiltin]) {
           return normalizedBuiltin
         }
         const resolved = state.resolutions[resolutionKey(id, specifier)]
         if (!resolved) {
-          const dynamicPath = specifier.startsWith('.')
-            ? Path.join(Path.dirname(id), specifier)
-            : specifier
+          const dynamicPath = specifier.startsWith('.') ? Path.join(Path.dirname(id), specifier) : specifier
           const preloadedPath = resolvePreloadedPath(dynamicPath)
           if (preloadedPath) {
             return preloadedPath
@@ -1355,20 +1138,15 @@ const evaluateGraph = (
       )
       evaluate(module, module.exports, require, id, Path.dirname(id))
       if (id.endsWith('/typescript/lib/typescript.js'))
-        module.exports = state.programFiles.wrap(
-          module.exports as Parameters<typeof state.programFiles.wrap>[0],
-        )
+        module.exports = state.programFiles.wrap(module.exports as Parameters<typeof state.programFiles.wrap>[0])
       delete sourceContainer[id]
       return module.exports
     } catch (error) {
       state.evaluatedModules.delete(id)
       const message = error instanceof Error ? error.message : String(error)
-      const wrapped = new Error(
-        `Failed to evaluate ESLint module ${id}: ${message}`,
-        {
-          cause: error,
-        },
-      )
+      const wrapped = new Error(`Failed to evaluate ESLint module ${id}: ${message}`, {
+        cause: error,
+      })
       Object.defineProperty(wrapped, 'name', {
         value: error instanceof Error ? error.name : 'Error',
       })
@@ -1448,10 +1226,8 @@ const evaluateGraph = (
                 if (entry.isFile) state.knownFiles.add(child)
               }
             },
-            addFile: (path, source) =>
-              mergeFiles(state, { [toVirtual(path)]: source }),
-            directoryExists: (path) =>
-              fs.existsSync(path) && fs.statSync(path).isDirectory(),
+            addFile: (path, source) => mergeFiles(state, { [toVirtual(path)]: source }),
+            directoryExists: (path) => fs.existsSync(path) && fs.statSync(path).isDirectory(),
             entries: (path) => {
               const entries = fs.readdirSync(path, { withFileTypes: true })
               const result = {
@@ -1464,8 +1240,7 @@ const evaluateGraph = (
               }
               return result
             },
-            fileExists: (path) =>
-              fs.existsSync(path) && fs.statSync(path).isFile(),
+            fileExists: (path) => fs.existsSync(path) && fs.statSync(path).isFile(),
             readFile: (path) => {
               const source = state.files[toVirtual(path)]
               return typeof source === 'string' ? source : undefined
@@ -1483,9 +1258,7 @@ const evaluateGraph = (
     const pending = prepare()
     state.preparedLibraries.set(key, pending)
     while (state.preparedLibraries.size > 32) {
-      state.preparedLibraries.delete(
-        state.preparedLibraries.keys().next().value!,
-      )
+      state.preparedLibraries.delete(state.preparedLibraries.keys().next().value!)
     }
     try {
       await pending
@@ -1519,11 +1292,7 @@ export const createModuleRuntime = (): ModuleRuntime => {
           () => evaluateGraph(state, graph),
           () => {
             for (const path of state.evaluatedModules.keys()) {
-              if (
-                !previous.has(path) &&
-                !path.endsWith('/typescript/lib/typescript.js')
-              )
-                state.evaluatedModules.delete(path)
+              if (!previous.has(path) && !path.endsWith('/typescript/lib/typescript.js')) state.evaluatedModules.delete(path)
             }
           },
         )

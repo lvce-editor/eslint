@@ -11,9 +11,7 @@ type LinterConstructor = typeof Linter
 export const loadEslint = (graph: EvaluatedModuleGraph): EslintModule => {
   const eslint = graph.exports as EslintModule
   if (typeof eslint.Linter !== 'function') {
-    throw new TypeError(
-      `Project ESLint module does not export Linter: ${graph.entry}`,
-    )
+    throw new TypeError(`Project ESLint module does not export Linter: ${graph.entry}`)
   }
   return eslint
 }

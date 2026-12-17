@@ -2,11 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 
 // cspell:ignore taskkill
 
-export const runProcess = async (
-  command: string,
-  args: readonly string[],
-  cwd?: string,
-): Promise<void> => {
+export const runProcess = async (command: string, args: readonly string[], cwd?: string): Promise<void> => {
   const child = spawn(command, args, {
     cwd,
     env: process.env,
@@ -21,10 +17,7 @@ export const runProcess = async (
   }
 }
 
-const waitForExit = async (
-  child: ChildProcess,
-  timeout: number,
-): Promise<boolean> => {
+const waitForExit = async (child: ChildProcess, timeout: number): Promise<boolean> => {
   if (child.exitCode !== null || child.signalCode !== null) {
     return true
   }

@@ -1,14 +1,6 @@
 import * as ExtensionHostDiagnosticProviderEslint from '../ExtensionHost/ExtensionHostDiagnosticProviderEslint.ts'
 
-const languageIds = [
-  'javascript',
-  'javascriptreact',
-  'typescript',
-  'typescriptreact',
-  'yaml',
-  'css',
-  'json',
-]
+const languageIds = ['javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'yaml', 'css', 'json']
 
 export const getDiagnosticProviders = () => {
   return languageIds.map((languageId) => ({

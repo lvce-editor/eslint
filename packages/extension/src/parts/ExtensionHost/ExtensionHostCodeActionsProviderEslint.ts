@@ -9,27 +9,15 @@ export interface TextDocument {
   readonly uri: string
 }
 
-export const provideCodeActions = async (
-  textDocument: TextDocument,
-  offset: number,
-) => {
+export const provideCodeActions = async (textDocument: TextDocument, offset: number) => {
   try {
     if (await IgnoreHashes.isIgnored(textDocument.text)) {
       return []
     }
     const filePath = textDocument.uri ?? 'file.js'
     const configPath = await FindEslintConfig.findEslintConfig(filePath)
-    const lintResults = await EslintEvaluationWorker.lint(
-      textDocument.text,
-      filePath,
-      configPath ?? undefined,
-    )
-    return GetCodeActionsFromLintResults.getCodeActionsFromLintResults(
-      lintResults,
-      offset,
-      textDocument.text,
-      textDocument.languageId,
-    )
+    const lintResults = await EslintEvaluationWorker.lint(textDocument.text, filePath, configPath ?? undefined)
+    return GetCodeActionsFromLintResults.getCodeActionsFromLintResults(lintResults, offset, textDocument.text, textDocument.languageId)
   } catch {
     return []
   }

@@ -4,8 +4,7 @@ import * as LoadSuppressions from '../src/parts/LoadSuppressions/LoadSuppression
 
 const state: { files: Record<string, string> } = { files: {} }
 
-const toPath = (uri: string): string =>
-  decodeURIComponent(new URL(uri).pathname)
+const toPath = (uri: string): string => decodeURIComponent(new URL(uri).pathname)
 
 const readFile = async (uri: string): Promise<string> => {
   const path = toPath(uri)
@@ -15,9 +14,7 @@ const readFile = async (uri: string): Promise<string> => {
   return state.files[path]
 }
 
-const readDirWithFileTypes = async (
-  uri: string,
-): Promise<Array<{ name: string; type: number }>> => {
+const readDirWithFileTypes = async (uri: string): Promise<Array<{ name: string; type: number }>> => {
   const path = toPath(uri).replace(/\/$/, '')
   const prefix = `${path}/`
   const entries = new Map<string, number>()
@@ -71,12 +68,7 @@ test('loads eslint-suppressions.json beside the eslint config', async () => {
       'src/file.js': { 'no-debugger': { count: 1 } },
     }),
   }
-  await expect(
-    LoadSuppressions.loadSuppressions(
-      '/workspace/src/file.js',
-      '/workspace/eslint.config.js',
-    ),
-  ).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('/workspace/src/file.js', '/workspace/eslint.config.js')).resolves.toEqual({
     baseDirectory: '/workspace',
     suppressions: {
       'src/file.js': { 'no-debugger': { count: 1 } },
@@ -88,9 +80,7 @@ test('finds eslint-suppressions.json in an ancestor directory', async () => {
   state.files = {
     '/workspace/eslint-suppressions.json': '{}',
   }
-  await expect(
-    LoadSuppressions.loadSuppressions('/workspace/src/nested/file.js', null),
-  ).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('/workspace/src/nested/file.js', null)).resolves.toEqual({
     baseDirectory: '/workspace',
     suppressions: {},
   })
@@ -101,12 +91,7 @@ test('uses the nearest eslint-suppressions.json', async () => {
     '/workspace/eslint-suppressions.json': '{"root.js":{}}',
     '/workspace/packages/app/eslint-suppressions.json': '{"file.js":{}}',
   }
-  await expect(
-    LoadSuppressions.loadSuppressions(
-      '/workspace/packages/app/src/file.js',
-      null,
-    ),
-  ).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('/workspace/packages/app/src/file.js', null)).resolves.toEqual({
     baseDirectory: '/workspace/packages/app',
     suppressions: { 'file.js': {} },
   })
@@ -116,18 +101,14 @@ test('returns undefined when no suppressions file exists', async () => {
   state.files = {
     '/workspace/src/file.js': 'debugger',
   }
-  await expect(
-    LoadSuppressions.loadSuppressions('/workspace/src/file.js', null),
-  ).resolves.toBeUndefined()
+  await expect(LoadSuppressions.loadSuppressions('/workspace/src/file.js', null)).resolves.toBeUndefined()
 })
 
 test('reports malformed suppression json with its path', async () => {
   state.files = {
     '/workspace/eslint-suppressions.json': '{',
   }
-  await expect(
-    LoadSuppressions.loadSuppressions('/workspace/file.js', null),
-  ).rejects.toThrow(
+  await expect(LoadSuppressions.loadSuppressions('/workspace/file.js', null)).rejects.toThrow(
     'Failed to parse suppressions file at /workspace/eslint-suppressions.json',
   )
 })
@@ -136,9 +117,7 @@ test('supports virtual file system uris', async () => {
   state.files = {
     '/workspace/eslint-suppressions.json': '{}',
   }
-  await expect(
-    LoadSuppressions.loadSuppressions('memfs:///workspace/src/file.js', null),
-  ).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('memfs:///workspace/src/file.js', null)).resolves.toEqual({
     baseDirectory: 'memfs:///workspace',
     suppressions: {},
   })
