@@ -4,7 +4,7 @@ export const name = 'eslint.suppressions-unused-capacity'
 
 const expectedDiagnostics = []
 
-export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
+export const test: Test = async ({ Command, FileSystem, Main }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
   const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
@@ -30,7 +30,8 @@ export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
       uri,
     },
   ])
-  await Workspace.setUri(tmpDir)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', tmpDir)
   await Main.openUri(uri)
 
   const diagnostics = (await Command.executeExtensionCommand('eslint.lint', {

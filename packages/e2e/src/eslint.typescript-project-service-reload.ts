@@ -9,9 +9,10 @@ interface Diagnostic {
 
 // A file outside every tsconfig makes typescript-eslint reload its project
 // service, which schedules work through the TypeScript server host timers.
-export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
+export const test: Test = async ({ Command, FileSystem, Main }) => {
   const workspaceUri = `file://${new URL('../fixtures/typescript-eslint-project-service', import.meta.url).pathname.replace(/^\/remote/, '')}`
-  await Workspace.setUri(workspaceUri)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', workspaceUri)
   const lint = async (uri: string): Promise<readonly Diagnostic[]> => {
     await Main.openUri(uri)
     const text = await FileSystem.readFile(uri)

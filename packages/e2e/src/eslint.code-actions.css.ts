@@ -2,12 +2,13 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.code-actions.css'
 
-export const test: Test = async ({ Editor, EditorSourceAction, expect, FileSystem, Locator, Main, Workspace }) => {
+export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main }) => {
   const content = '.example {\n  color: red !important;\n}'
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-css', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/code-action.css`
   await FileSystem.writeFile(uri, content)
-  await Workspace.setUri(workspaceUri)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', workspaceUri)
   await Main.openUri(uri)
   await Editor.setCursor(1, 16)
   await Editor.openSourceActions()

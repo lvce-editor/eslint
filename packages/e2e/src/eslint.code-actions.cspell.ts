@@ -2,9 +2,10 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.code-actions.cspell'
 
-export const test: Test = async ({ Command, Editor, EditorSourceAction, expect, FileSystem, Locator, Main, Workspace }) => {
+export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main }) => {
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-cspell-selective', import.meta.url).pathname.replace(/^\/remote/, '')}`
-  await Workspace.setUri(workspaceUri)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', workspaceUri)
   const uri = `${workspaceUri}/fix.js`
   const text = await FileSystem.readFile(uri)
   // Await CSpell's cold initialization before opening the source-action menu.

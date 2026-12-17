@@ -5,7 +5,7 @@ export const name = 'eslint.config-esm'
 // The standalone runner does not provide the installed ESLint extension and workspace package fixture.
 export const skip = 1
 
-export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
+export const test: Test = async ({ Command, FileSystem, Main }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
   const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
@@ -28,7 +28,8 @@ export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
     },
     { content: 'if (value == null) {}', uri: `${tmpDir}/test.js` },
   ])
-  await Workspace.setUri(tmpDir)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', tmpDir)
   await Main.openUri(`${tmpDir}/test.js`)
 
   const uri = `${tmpDir}/test.js`

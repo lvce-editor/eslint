@@ -3,10 +3,11 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 // cspell:ignore lifecycles
 export const name = 'eslint.plugin-package-json'
 
-export const test: Test = async ({ Editor, EditorSourceAction, expect, FileSystem, Locator, Main, Settings, Workspace }) => {
+export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main, Settings }) => {
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-package-json', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/package.json`
-  await Workspace.setUri(workspaceUri)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', workspaceUri)
   await Settings.update({ 'editor.diagnostics': true })
   await Main.openUri(uri)
 

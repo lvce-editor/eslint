@@ -2,9 +2,10 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.typescript-libraries'
 
-export const test: Test = async ({ Command, Editor, EditorSourceAction, expect, FileSystem, Locator, Main, Workspace }) => {
+export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main }) => {
   const workspaceUri = `file://${new URL('../fixtures/typescript-eslint', import.meta.url).pathname.replace(/^\/remote/, '')}`
-  await Workspace.setUri(workspaceUri)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', workspaceUri)
   for (const [name, type] of [
     ['default', 'string'],
     ['es', 'Promise<number>'],

@@ -16,7 +16,7 @@ const expectNoDiagnostics = (diagnostics: readonly Diagnostic[]): void => {
   }
 }
 
-export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
+export const test: Test = async ({ Command, FileSystem, Main }) => {
   const tmpDir = await FileSystem.getTmpDir({ scheme: 'file' })
   const eslintDirectory = `${tmpDir}/node_modules/eslint`
   const eslintEntry = decodeURIComponent(new URL(import.meta.resolve('../../../node_modules/eslint/lib/api.js')).pathname.replace(/^\/remote/, ''))
@@ -43,7 +43,8 @@ export const test: Test = async ({ Command, FileSystem, Main, Workspace }) => {
     },
     { content: `export const value = 1`, uri: importedUri },
   ])
-  await Workspace.setUri(tmpDir)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', tmpDir)
   await Main.openUri(mainUri)
 
   expectNoDiagnostics(await lint(Command, FileSystem, mainUri))

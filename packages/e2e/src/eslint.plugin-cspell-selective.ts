@@ -2,9 +2,10 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'eslint.plugin-cspell-selective'
 
-export const test: Test = async ({ Command, FileSystem, Workspace }) => {
+export const test: Test = async ({ Command, FileSystem }) => {
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-cspell-selective', import.meta.url).pathname.replace(/^\/remote/, '')}`
-  await Workspace.setUri(workspaceUri)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  await Command.execute('Workspace.setUri', workspaceUri)
   // Start disabled, enable different dictionary selections, then disable again
   // within one evaluation runtime. Other rules must keep reporting normally.
   for (const file of ['disabled.js', 'default.js', 'explicit.js', 'disabled.js']) {
