@@ -5,7 +5,7 @@ export const name = 'eslint.plugin-yml'
 export const test: Test = async ({ Command, Editor, expect, Locator, Main, Panel, Settings }) => {
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-yml', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/test.yml`
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   await Settings.update({ 'editor.diagnostics': true })
   await Main.openUri(uri)

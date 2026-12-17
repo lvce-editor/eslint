@@ -32,7 +32,7 @@ export const test: Test = async ({ Command, FileSystem, Main }) => {
     },
     { content: `if (true) console.log('x')`, uri: `${tmpDir}/test.js` },
   ])
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', tmpDir)
   await Main.openUri(`${tmpDir}/test.js`)
 

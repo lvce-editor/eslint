@@ -7,7 +7,7 @@ export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator,
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-yml', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/code-action.yml`
   await FileSystem.writeFile(uri, content)
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   await Main.openUri(uri)
   await Editor.setCursor(0, 1)
@@ -17,6 +17,7 @@ export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator,
     hasText: 'Disable for this line: yml/no-empty-document',
   })
   await expect(action).toBeVisible()
-  await EditorSourceAction.selectItem('Disable for this line: yml/no-empty-document')
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  await Command.execute('EditorSourceAction.selectItem', 'Disable for this line: yml/no-empty-document')
   await Editor.shouldHaveText('# eslint-disable-next-line yml/no-empty-document\n---')
 }

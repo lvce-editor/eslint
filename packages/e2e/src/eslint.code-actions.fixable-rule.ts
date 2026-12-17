@@ -7,7 +7,7 @@ export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator,
   const workspaceUri = `file://${new URL('../fixtures/eslint-code-actions', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/fixable-rule.js`
   await FileSystem.writeFile(uri, content)
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   await Main.openUri(uri)
   await Editor.setCursor(0, 15)
@@ -21,6 +21,7 @@ export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator,
     hasText: 'Disable for this line: quotes',
   })
   await expect(disableAction).toBeVisible()
-  await EditorSourceAction.selectItem('Disable for this line: quotes')
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  await Command.execute('EditorSourceAction.selectItem', 'Disable for this line: quotes')
   await Editor.shouldHaveText(`// eslint-disable-next-line quotes\n${content}`)
 }

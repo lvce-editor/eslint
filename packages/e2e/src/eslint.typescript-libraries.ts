@@ -4,7 +4,7 @@ export const name = 'eslint.typescript-libraries'
 
 export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main }) => {
   const workspaceUri = `file://${new URL('../fixtures/typescript-eslint', import.meta.url).pathname.replace(/^\/remote/, '')}`
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   for (const [name, type] of [
     ['default', 'string'],
@@ -33,7 +33,8 @@ export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator,
       hasText: "Fix 'library/check' problem",
     })
     await expect(fixAction).toBeVisible()
-    await EditorSourceAction.selectItem("Fix 'library/check' problem")
+    // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+    await Command.execute('EditorSourceAction.selectItem', "Fix 'library/check' problem")
     await Editor.shouldHaveText(text.replace('libraryValue', 'checkedValue'))
   }
 }

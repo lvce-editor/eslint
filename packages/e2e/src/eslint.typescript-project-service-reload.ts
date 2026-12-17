@@ -11,7 +11,7 @@ interface Diagnostic {
 // service, which schedules work through the TypeScript server host timers.
 export const test: Test = async ({ Command, FileSystem, Main }) => {
   const workspaceUri = `file://${new URL('../fixtures/typescript-eslint-project-service', import.meta.url).pathname.replace(/^\/remote/, '')}`
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   const lint = async (uri: string): Promise<readonly Diagnostic[]> => {
     await Main.openUri(uri)

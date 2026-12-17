@@ -6,7 +6,7 @@ export const name = 'eslint.plugin-package-json'
 export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main, Settings }) => {
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-package-json', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/package.json`
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   await Settings.update({ 'editor.diagnostics': true })
   await Main.openUri(uri)
@@ -39,7 +39,8 @@ export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator,
     hasText: 'Disable for the entire file: package-json/sort-collections',
   })
   await expect(disableFileAction).toHaveCount(0)
-  await EditorSourceAction.selectItem("Fix 'package-json/sort-collections' problem")
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  await Command.execute('EditorSourceAction.selectItem', "Fix 'package-json/sort-collections' problem")
   const text = await FileSystem.readFile(uri)
   JSON.parse(text)
   await Editor.shouldHaveDiagnostics([])

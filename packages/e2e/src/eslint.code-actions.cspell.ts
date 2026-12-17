@@ -4,7 +4,7 @@ export const name = 'eslint.code-actions.cspell'
 
 export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator, Main }) => {
   const workspaceUri = `file://${new URL('../fixtures/eslint-plugin-cspell-selective', import.meta.url).pathname.replace(/^\/remote/, '')}`
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   const uri = `${workspaceUri}/fix.js`
   const text = await FileSystem.readFile(uri)
@@ -26,6 +26,7 @@ export const test: Test = async ({ Command, Editor, expect, FileSystem, Locator,
   const name = "Fix '@cspell/spellchecker' problem"
   const fixAction = Locator('.SourceActionItem', { hasText: name })
   await expect(fixAction).toBeVisible()
-  await EditorSourceAction.selectItem(name)
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
+  await Command.execute('EditorSourceAction.selectItem', name)
   await Editor.shouldHaveText('// church\n')
 }

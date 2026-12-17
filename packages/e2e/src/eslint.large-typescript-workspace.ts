@@ -5,7 +5,7 @@ export const name = 'eslint.large-typescript-workspace'
 export const test: Test = async ({ Command, FileSystem, Main }) => {
   const workspaceUri = `file://${new URL('../fixtures/large-typescript-workspace', import.meta.url).pathname.replace(/^\/remote/, '')}`
   const uri = `${workspaceUri}/src/test.ts`
-  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright has no typed Workspace.setUri
+  // eslint-disable-next-line e2e/prefer-typed-api -- pinned @lvce-editor/test-with-playwright does not type this fixture call
   await Command.execute('Workspace.setUri', workspaceUri)
   await Main.openUri(uri)
 
