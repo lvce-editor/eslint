@@ -49,7 +49,7 @@ test('stores computed analysis and reuses it from cache storage', async () => {
   ).resolves.toEqual(analysis)
 
   expect(compute).toHaveBeenCalledTimes(1)
-  expect(open).toHaveBeenCalledWith('eslint-module-analysis-v7')
+  expect(open).toHaveBeenCalledWith('eslint-module-analysis-v8')
   expect(put).toHaveBeenCalledTimes(1)
   expect(put.mock.calls[0][0]).toBe(
     'https://eslint-module-analysis-cache.invalid/commonjs/cjs/hash',

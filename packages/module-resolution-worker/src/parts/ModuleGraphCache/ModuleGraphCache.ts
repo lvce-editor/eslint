@@ -6,7 +6,7 @@ const CacheName = 'eslint-config-files-cache-v2'
 const CacheKeyPrefix = 'https://eslint-config-files-cache.invalid/'
 const CompiledCacheName = 'eslint-compiled-module-graph-v4'
 const CompiledCacheKeyPrefix = 'https://eslint-compiled-module-graph.invalid/'
-const CacheVersion = 8
+const CacheVersion = 9
 const CompiledCacheVersion = 6
 const maxConcurrentCacheReads = 64
 

@@ -1157,6 +1157,22 @@ test('does not preload lazy function dependencies', async () => {
   expect(graph.resolutions).toEqual({})
 })
 
+test('preloads requires inside a block-bodied memoized lazy callback', async () => {
+  setFiles({
+    '/memoize-block-workspace/dependency.js': `module.exports = {}`,
+    '/memoize-block-workspace/eslint.config.js': `const memoize = require('./memoize'); const getFileSystem = memoize(() => { const fs = require('./dependency'); return fs }); module.exports = getFileSystem()`,
+    '/memoize-block-workspace/memoize.js': `module.exports = (fn) => fn`,
+  })
+  const graph = await LoadEslintConfig.loadEslintConfig(
+    '/memoize-block-workspace/eslint.config.js',
+  )
+  expect(
+    graph.resolutions[
+      '/memoize-block-workspace/eslint.config.js\0./dependency'
+    ],
+  ).toBe('/memoize-block-workspace/dependency.js')
+})
+
 test('preloads dependencies of an exported commonjs function', async () => {
   setFiles({
     '/exported-function-workspace/dependency.js': `module.exports = true`,
