@@ -491,9 +491,19 @@ const encodeVirtualFile = (content: NonNullable<ModuleGraph['files']>[string]): 
   return typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(decodeBase64(content.content))
 }
 
+// Node's fs accepts WHATWG URL objects, e.g. readFileSync(new URL('data.json', import.meta.url)).
+const toPathArgument = (value: string | URL): string => {
+  if (typeof value === 'string') return value
+  if (value.protocol !== 'file:') return value.href
+  const authority = value.hostname ? `//${value.hostname}` : ''
+  const pathname = decodeURIComponent(value.pathname)
+  return `${authority}${/^\/[a-z]:\//i.test(pathname) ? pathname.slice(1) : pathname}`
+}
+
 const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<string, unknown>> => {
   const path = createPathModule(Path.dirname(Path.toFileSystemPath(entry)))
-  const toVirtualPath = (filePath: string): string => {
+  const toVirtualPath = (value: string | URL): string => {
+    const filePath = toPathArgument(value)
     if (Path.isUri(entry) && filePath.startsWith('/')) {
       const url = new URL(entry)
       url.pathname = filePath
@@ -505,7 +515,7 @@ const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<str
   }
   path.posix = path
   path.win32 = path
-  const existsSync = (filePath: string): boolean => {
+  const existsSync = (filePath: string | URL): boolean => {
     const normalized = toVirtualPath(filePath).replace(/\/$/, '')
     const exists =
       state.programFiles.hasFile(normalized) ||
@@ -517,7 +527,8 @@ const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<str
     if (!exists) state.programFiles.request('stat', normalized)
     return exists
   }
-  const readFileSync = (filePath: string, encoding?: string): string | Buffer => {
+  const readFileSync = (filePath: string | URL, options?: string | { readonly encoding?: string | null }): string | Buffer => {
+    const encoding = typeof options === 'object' ? (options.encoding ?? undefined) : options
     const normalized = toVirtualPath(filePath)
     state.programFiles.read(normalized)
     const staged = state.programFiles.getFile(normalized)
@@ -529,7 +540,7 @@ const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<str
     const buffer = encodeVirtualFile(content)
     return encoding ? buffer.toString(encoding) : buffer
   }
-  const readdirSync = (directory: string, options?: string | { readonly withFileTypes?: boolean }): readonly unknown[] => {
+  const readdirSync = (directory: string | URL, options?: string | { readonly withFileTypes?: boolean }): readonly unknown[] => {
     const normalized = toVirtualPath(directory).replace(/\/$/, '')
     state.programFiles.request('directory', normalized)
     const entries = [...(state.virtualDirectoryEntries.get(normalized) ?? [])]
@@ -550,10 +561,10 @@ const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<str
     }
     return entries
   }
-  const realpathSync = Object.assign((path: string): string => Path.normalize(path), {
-    native: (path: string): string => Path.normalize(path),
+  const realpathSync = Object.assign((path: string | URL): string => Path.normalize(toPathArgument(path)), {
+    native: (path: string | URL): string => Path.normalize(toPathArgument(path)),
   })
-  const statSync = (path: string) => {
+  const statSync = (path: string | URL) => {
     const normalized = toVirtualPath(path).replace(/\/$/, '')
     const isFile =
       state.programFiles.hasFile(normalized) ||
@@ -582,8 +593,9 @@ const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<str
     writeFileSync: writeUnavailable,
   }
   const fsPromises = {
-    readdir: async (directory: string, options?: string | { readonly withFileTypes?: boolean }) => readdirSync(directory, options),
-    readFile: async (filePath: string, encoding?: string): Promise<string | Buffer> => {
+    readdir: async (directory: string | URL, options?: string | { readonly withFileTypes?: boolean }) => readdirSync(directory, options),
+    readFile: async (filePath: string | URL, options?: string | { readonly encoding?: string | null }): Promise<string | Buffer> => {
+      const encoding = typeof options === 'object' ? (options.encoding ?? undefined) : options
       const normalized = toVirtualPath(filePath)
       const deferredEncoding = state.deferredFiles[normalized]
       if (!deferredEncoding || Object.hasOwn(state.files, normalized)) {
@@ -596,7 +608,7 @@ const createBuiltins = (state: RuntimeState, entry: string): Readonly<Record<str
       const buffer = deferredEncoding === 'base64' ? Buffer.from(decodeBase64(content)) : Buffer.from(content, 'utf8')
       return encoding ? buffer.toString(encoding) : buffer
     },
-    stat: async (filePath: string) => statSync(filePath),
+    stat: async (filePath: string | URL) => statSync(filePath),
     writeFile: async (): Promise<never> => writeUnavailable(),
   }
   Object.assign(fs, { promises: fsPromises })

@@ -143,7 +143,15 @@ const parseProjects = (
   return projects
 }
 
-const probeProgram = (ts: TypeScriptCompiler, project: Project, host: HydrationHost, compilerPath: string, text: string, filePath: string): void => {
+const probeProgram = (
+  ts: TypeScriptCompiler,
+  project: Project,
+  host: HydrationHost,
+  compilerPath: string,
+  text: string,
+  filePath: string,
+  reachable: Set<string>,
+): void => {
   const compilerOptions = project.options
   const compilerHost = ts.createCompilerHost(compilerOptions)
   Object.assign(compilerHost, host, {
@@ -157,7 +165,58 @@ const probeProgram = (ts: TypeScriptCompiler, project: Project, host: HydrationH
     realpath: (path: string) => path,
     useCaseSensitiveFileNames: () => true,
   })
-  ts.createProgram([...new Set([filePath, ...project.fileNames])], compilerOptions, compilerHost)
+  const program = ts.createProgram([...new Set([filePath, ...project.fileNames])], compilerOptions, compilerHost)
+  addReachableFiles(ts, program, filePath, reachable)
+}
+
+type Resolution = {
+  readonly resolvedFileName?: string
+  readonly resolvedModule?: { readonly resolvedFileName?: string }
+  readonly resolvedTypeReferenceDirective?: { readonly resolvedFileName?: string }
+}
+
+type ResolutionCallback = (resolution: Resolution | undefined) => void
+
+type ResolutionProgram = ts.Program & {
+  readonly forEachResolvedModule?: (callback: ResolutionCallback, file: ts.SourceFile) => void
+  readonly forEachResolvedTypeReferenceDirective?: (callback: ResolutionCallback, file: ts.SourceFile) => void
+}
+
+type LegacyResolutions = { readonly forEach: (callback: ResolutionCallback) => void }
+
+// TypeScript before 5.3 stores resolutions on source files.
+const getLegacyResolutions = (
+  sourceFile: ts.SourceFile,
+  key: 'resolvedModules' | 'resolvedTypeReferenceDirectiveNames',
+): LegacyResolutions | undefined => (sourceFile as ts.SourceFile & Partial<Record<typeof key, LegacyResolutions>>)[key]
+
+const getResolvedFileName = (resolution: Resolution | undefined): string | undefined =>
+  resolution?.resolvedModule?.resolvedFileName ?? resolution?.resolvedTypeReferenceDirective?.resolvedFileName ?? resolution?.resolvedFileName
+
+// Collects the files whose declarations can affect the document's types: the
+// document plus everything it transitively imports or references. Package
+// declarations outside this set (for example other project files' imports or
+// ambient `types` packages) stay probe-only.
+const addReachableFiles = (ts: TypeScriptCompiler, program: ResolutionProgram, filePath: string, reachable: Set<string>): void => {
+  const pending = [filePath]
+  const visited = new Set<string>()
+  const add = (path: string | undefined): void => {
+    if (path && !visited.has(path)) pending.push(path)
+  }
+  const addResolution: ResolutionCallback = (resolution) => add(getResolvedFileName(resolution))
+  while (pending.length > 0) {
+    const path = pending.pop()!
+    if (visited.has(path)) continue
+    visited.add(path)
+    reachable.add(path)
+    const sourceFile = program.getSourceFile(path)
+    if (!sourceFile) continue
+    for (const reference of sourceFile.referencedFiles) add(ts.resolveTripleslashReference(reference.fileName, sourceFile.fileName))
+    if (program.forEachResolvedModule) program.forEachResolvedModule(addResolution, sourceFile)
+    else getLegacyResolutions(sourceFile, 'resolvedModules')?.forEach(addResolution)
+    if (program.forEachResolvedTypeReferenceDirective) program.forEachResolvedTypeReferenceDirective(addResolution, sourceFile)
+    else getLegacyResolutions(sourceFile, 'resolvedTypeReferenceDirectiveNames')?.forEach(addResolution)
+  }
 }
 
 const createHydration = (ts: TypeScriptCompiler, fs: FileSystem, root: string) => {
@@ -212,13 +271,15 @@ const createHydration = (ts: TypeScriptCompiler, fs: FileSystem, root: string) =
       requests.clear()
       used.clear()
     },
-    commit: () => {
+    commit: (reachable: ReadonlySet<string>) => {
       for (const path of used) {
-        // Ambient/package declarations read by the probe are temporary. Loading
-        // every dependency changes the parser's existing graph and retains its
-        // ASTs. Project documents must survive for their reference-lib directives.
+        // Ambient/package declarations read by the probe are temporary unless the
+        // document reaches them through imports or references. Loading every
+        // dependency changes the parser's existing graph and retains its ASTs.
+        // Project documents must survive for their reference-lib directives.
         if (
           path.includes('/node_modules/') &&
+          !reachable.has(path) &&
           !path.endsWith('.json') &&
           !/\/typescript\/lib\/lib[^/]*\.d\.ts$/.test(path) &&
           !path.includes('/node_modules/@typescript/lib-')
@@ -270,11 +331,12 @@ export const prepareTypeScriptLibraries = async (
     hydration.begin()
     const paths = getProjectPaths(ts, parserOptions, documentPath, root, hydration.host)
     const projects = parseProjects(ts, paths, hydration.host, parserOptions.projectService, documentPath)
+    const reachable = new Set<string>()
     if (!hydration.pending()) {
-      for (const project of projects) probeProgram(ts, project, hydration.host, compilerPath, text, documentPath)
+      for (const project of projects) probeProgram(ts, project, hydration.host, compilerPath, text, documentPath, reachable)
     }
     if (!hydration.pending()) {
-      hydration.commit()
+      hydration.commit(reachable)
       return
     }
     await hydration.read(load)
