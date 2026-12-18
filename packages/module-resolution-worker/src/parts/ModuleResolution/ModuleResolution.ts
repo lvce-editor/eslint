@@ -927,15 +927,30 @@ const getDependencies = (ast: Node, includeTypeOnlyImports = false): DependencyA
     }
     if (
       value.type === 'CallExpression' &&
-      directCallee?.type === 'MemberExpression' &&
-      directCallee.property.type === 'Identifier' &&
-      directCallee.property.name === 'readFileSync'
+      ((directCallee?.type === 'Identifier' && directCallee.name === 'readFileSync') ||
+        (directCallee?.type === 'MemberExpression' && directCallee.property.type === 'Identifier' && directCallee.property.name === 'readFileSync'))
     ) {
-      const argument = value.arguments[0]
-      if (argument.type === 'StringLiteral') {
+      const argument = value.arguments.at(0)
+      if (argument?.type === 'StringLiteral') {
         fileSpecifiers.add(argument.value)
       } else if (
-        argument.type === 'CallExpression' &&
+        // readFileSync(new URL('data.json', import.meta.url))
+        argument?.type === 'NewExpression' &&
+        argument.callee.type === 'Identifier' &&
+        argument.callee.name === 'URL' &&
+        argument.arguments.length === 2 &&
+        argument.arguments[0].type === 'StringLiteral' &&
+        argument.arguments[1].type === 'MemberExpression' &&
+        argument.arguments[1].object.type === 'MetaProperty' &&
+        argument.arguments[1].object.meta.name === 'import' &&
+        argument.arguments[1].object.property.name === 'meta' &&
+        argument.arguments[1].property.type === 'Identifier' &&
+        argument.arguments[1].property.name === 'url' &&
+        !/^[a-z][a-z\d+.-]*:/i.test(argument.arguments[0].value)
+      ) {
+        fileSpecifiers.add(argument.arguments[0].value)
+      } else if (
+        argument?.type === 'CallExpression' &&
         argument.callee.type === 'MemberExpression' &&
         argument.callee.property.type === 'Identifier' &&
         ['join', 'resolve'].includes(argument.callee.property.name)

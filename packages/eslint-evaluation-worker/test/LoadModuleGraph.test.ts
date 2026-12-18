@@ -573,6 +573,16 @@ test('limits fs reads to preloaded virtual files', () => {
   expect(value).toBe('safe')
 })
 
+test('reads preloaded virtual files through file URL objects', () => {
+  const value = LoadModuleGraph.loadModuleGraph({
+    ...graph({
+      '/workspace/eslint.config.js': `const fs = require('node:fs'); const url = new URL('file:///workspace/data%20file.json'); module.exports = [fs.readFileSync(url, 'utf8'), fs.readFileSync(url, { encoding: 'utf8' }), fs.existsSync(url), fs.statSync(url).isFile()]`,
+    }),
+    files: { '/workspace/data file.json': 'safe' },
+  })
+  expect(value).toEqual(['safe', 'safe', true, true])
+})
+
 test('exposes non-module workspace files with node buffer decoding', () => {
   const value = LoadModuleGraph.loadModuleGraph({
     ...graph({

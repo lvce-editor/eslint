@@ -199,3 +199,29 @@ test('custom lib overrides replace built-in libraries when configured', async ()
   expect(result.libraries).toContain('lib.es5.d.ts')
   expect(result.libraries).not.toContain('lib.dom.d.ts')
 })
+
+test('package declarations reachable from the document remain available', async () => {
+  const result = await prepare(
+    { projectService: true },
+    {
+      '/workspace/node_modules/@fixture/api/api.d.ts': "export * from '@fixture/worker'",
+      '/workspace/node_modules/@fixture/api/package.json': '{"name":"@fixture/api","type":"module","types":"api.d.ts"}',
+      '/workspace/node_modules/@fixture/worker/dist/api.d.ts': 'export interface TestApi { readonly value: string }',
+      '/workspace/node_modules/@fixture/worker/package.json': '{"name":"@fixture/worker","type":"module","types":"dist/api.d.ts"}',
+      '/workspace/node_modules/@types/extra/index.d.ts': 'declare const unrelatedAmbient: string',
+      '/workspace/node_modules/unrelated/index.d.ts': 'export declare const unrelated: number',
+      '/workspace/node_modules/unrelated/package.json': '{"name":"unrelated","type":"module","types":"index.d.ts"}',
+      '/workspace/other.ts': "import type { unrelated } from 'unrelated'\nexport type Other = typeof unrelated",
+      '/workspace/tsconfig.json': JSON.stringify({
+        compilerOptions: { lib: ['es5'], module: 'nodenext', moduleResolution: 'nodenext', types: ['extra'] },
+        files: ['file.ts', 'other.ts'],
+      }),
+    },
+    "import type { TestApi } from '@fixture/api'\nexport const run = (api: TestApi): string => api.value",
+  )
+  expect(result.files['/workspace/node_modules/@fixture/api/api.d.ts']).toContain('@fixture/worker')
+  expect(result.files['/workspace/node_modules/@fixture/worker/dist/api.d.ts']).toContain('TestApi')
+  expect(result.files['/workspace/node_modules/unrelated/index.d.ts']).toBeUndefined()
+  expect(result.files['/workspace/node_modules/@types/extra/index.d.ts']).toBeUndefined()
+  expect(result.files['/workspace/other.ts']).toContain('unrelated')
+})

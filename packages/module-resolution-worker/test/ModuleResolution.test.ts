@@ -702,6 +702,18 @@ test('preloads support files referenced by a config', async () => {
   expect(graph.files['/support-workspace/.eslint-ignore']).toBe('dist')
 })
 
+test('preloads package files read through import.meta.url file URLs', async () => {
+  setFiles({
+    '/url-workspace/eslint.config.js': `export { default } from 'plugin'`,
+    '/url-workspace/node_modules/plugin/dist/data.json': `["a"]`,
+    '/url-workspace/node_modules/plugin/dist/index.js': `import { readFileSync } from 'node:fs'; export default JSON.parse(readFileSync(new URL('data.json', import.meta.url), 'utf8'))`,
+    '/url-workspace/node_modules/plugin/package.json': `{"main":"dist/index.js","name":"plugin","type":"module"}`,
+  })
+  const graph = await LoadEslintConfig.loadEslintConfig('/url-workspace/eslint.config.js')
+
+  expect(graph.files['/url-workspace/node_modules/plugin/dist/data.json']).toBe(`["a"]`)
+})
+
 test('allows an explicitly supported node builtin', async () => {
   setFiles({
     '/workspace/eslint.config.js': `const path = require('node:path'); module.exports = [{ name: path.basename('/a/b') }]`,
