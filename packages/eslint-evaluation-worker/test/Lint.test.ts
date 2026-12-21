@@ -22,12 +22,12 @@ const createGraph = (config: string, id = config): EvaluatedModuleGraph =>
 
 test('uses the secure default config when no project config exists', async () => {
   const results = await Lint.lint('debugger', '/workspace/file.js', undefined, eslint)
-  expect(results).toEqual([expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' })])
+  expect(results).toStrictEqual([expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' })])
 })
 
 test('converts a virtual document uri to an absolute linter path', async () => {
   const results = await Lint.lint('debugger', 'memfs:///workspace/file.js', undefined, eslint)
-  expect(results).toEqual([expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' })])
+  expect(results).toStrictEqual([expect.objectContaining({ ruleId: 'no-debugger', severity: 'error' })])
 })
 
 test('uses rules from a loaded flat config', async () => {
@@ -37,7 +37,7 @@ test('uses rules from a loaded flat config', async () => {
     createGraph(`module.exports = [{ languageOptions: { globals: { value: 'readonly' } }, rules: { eqeqeq: 'error' } }]`),
     eslint,
   )
-  expect(results).toEqual([expect.objectContaining({ ruleId: 'eqeqeq', severity: 'error' })])
+  expect(results).toStrictEqual([expect.objectContaining({ ruleId: 'eqeqeq', severity: 'error' })])
 })
 
 test('runs a dynamically loaded plugin rule', async () => {
@@ -55,7 +55,7 @@ test('runs a dynamically loaded plugin rule', async () => {
     },
   })
   const results = await Lint.lint('const foo = 1', '/workspace/file.js', graph, eslint)
-  expect(results).toEqual([
+  expect(results).toStrictEqual([
     expect.objectContaining({
       message: 'Do not use foo',
       ruleId: 'demo/no-foo',
@@ -84,7 +84,7 @@ test('replays only cspell after deferred checking completes', async () => {
   })
 
   const results = await Lint.lint('debugger', '/workspace/file.js', graph, eslint)
-  expect(results.map(({ ruleId }) => ruleId)).toEqual(['@cspell/spellchecker', 'no-debugger'])
+  expect(results.map(({ ruleId }) => ruleId)).toStrictEqual(['@cspell/spellchecker', 'no-debugger'])
 })
 
 test('reuses loaded config modules until the graph changes', async () => {
@@ -175,7 +175,7 @@ test('preserves warning severity and source locations', async () => {
     createGraph(`module.exports = [{ rules: { 'no-unused-vars': 'warn' } }]`),
     eslint,
   )
-  expect(results[0]).toEqual(
+  expect(results[0]).toStrictEqual(
     expect.objectContaining({
       column: 7,
       line: 1,
@@ -192,7 +192,7 @@ test('returns no diagnostics for a file ignored by flat config', async () => {
     createGraph(`module.exports = [{ ignores: ['ignored/**'] }, { files: ['**/*.js'], rules: { 'no-console': 'error' } }]`),
     eslint,
   )
-  expect(results).toEqual([])
+  expect(results).toStrictEqual([])
 })
 
 test('preserves fixes returned by ESLint rules', async () => {
@@ -203,7 +203,7 @@ test('preserves fixes returned by ESLint rules', async () => {
     eslint,
   )
 
-  expect(results[0]).toEqual(
+  expect(results[0]).toStrictEqual(
     expect.objectContaining({
       fix: {
         range: [14, 20],
@@ -228,7 +228,7 @@ test('applies loaded bulk suppressions', async () => {
     },
   )
 
-  expect(results.map((result) => result.ruleId)).toEqual(['no-undef'])
+  expect(results.map((result) => result.ruleId)).toStrictEqual(['no-undef'])
 })
 
 test('prepares libraries from the effective per-file parser options before modern linting', async () => {
@@ -245,5 +245,7 @@ test('prepares libraries from the effective per-file parser options before moder
   }
   const result = await Lint.lint('debugger', '/workspace/src/file.js', graph, eslint)
   expect(result[0].ruleId).toBe('no-debugger')
-  expect(received).toEqual([['debugger', resolve('/workspace/src/file.js'), resolve('/workspace'), expect.objectContaining({ project: false })]])
+  expect(received).toStrictEqual([
+    ['debugger', resolve('/workspace/src/file.js'), resolve('/workspace'), expect.objectContaining({ project: false })],
+  ])
 })

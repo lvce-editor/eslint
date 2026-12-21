@@ -22,7 +22,7 @@ test('removes obsolete caches without deleting current or unrelated caches', asy
     value: { delete: async (name: string) => names.delete(name) },
   })
   await RemoveLegacyCaches.removeLegacyCaches()
-  expect([...names]).toEqual([
+  expect([...names]).toStrictEqual([
     'eslint-compiled-module-graph-v3',
     'eslint-file-content-v2',
     'eslint-module-analysis-v4',

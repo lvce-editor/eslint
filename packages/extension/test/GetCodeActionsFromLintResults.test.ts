@@ -28,7 +28,7 @@ test('returns fix and disable actions for a fixable problem', () => {
     }),
   ]
 
-  expect(getActions(text, results)).toEqual([
+  expect(getActions(text, results)).toStrictEqual([
     {
       edits: [{ endOffset: 20, inserted: "'test'", startOffset: 14 }],
       kind: 'quickfix',
@@ -75,7 +75,7 @@ test('returns only fix actions for a fixable JSON problem', () => {
     }),
   ]
 
-  expect(getActions(text, results, 5, 'json')).toEqual([
+  expect(getActions(text, results, 5, 'json')).toStrictEqual([
     {
       edits: [{ endOffset: 18, inserted: '"fixed"', startOffset: 12 }],
       kind: 'quickfix',
@@ -94,7 +94,7 @@ test('does not return disable actions for a non-fixable JSON problem', () => {
     ruleId: 'json/example',
   })
 
-  expect(getActions(text, [result], 5, 'json')).toEqual([])
+  expect(getActions(text, [result], 5, 'json')).toStrictEqual([])
 })
 
 test('returns disable actions for a non-fixable problem', () => {
@@ -108,7 +108,7 @@ test('returns disable actions for a non-fixable problem', () => {
     }),
   ]
 
-  expect(getActions(text, results, 5)).toEqual([
+  expect(getActions(text, results, 5)).toStrictEqual([
     {
       edits: [
         {
@@ -136,7 +136,7 @@ test('returns disable actions for a non-fixable problem', () => {
 
 test('ignores problems away from the cursor', () => {
   const text = 'const value = "test"'
-  expect(getActions(text, [createResult()], 3)).toEqual([])
+  expect(getActions(text, [createResult()], 3)).toStrictEqual([])
 })
 
 test('uses the rest of the line when eslint omits the end position', () => {
@@ -161,7 +161,7 @@ test('preserves indentation for a line directive', () => {
     ruleId: 'no-console',
   })
 
-  expect(getActions(text, [result], text.indexOf('console'))[0]).toEqual({
+  expect(getActions(text, [result], text.indexOf('console'))[0]).toStrictEqual({
     edits: [
       {
         endOffset: text.indexOf('  console'),
@@ -185,7 +185,7 @@ test('merges with an existing line disable-next-line directive', () => {
   })
   const insertionOffset = text.indexOf('\n')
 
-  expect(getActions(text, [result], text.indexOf('console'))[0]).toEqual({
+  expect(getActions(text, [result], text.indexOf('console'))[0]).toStrictEqual({
     edits: [
       {
         endOffset: insertionOffset,
@@ -209,7 +209,7 @@ test('merges before the closing tag of an existing block directive', () => {
   })
   const insertionOffset = text.indexOf(' */')
 
-  expect(getActions(text, [result], text.indexOf('console'))[0]).toEqual({
+  expect(getActions(text, [result], text.indexOf('console'))[0]).toStrictEqual({
     edits: [
       {
         endOffset: insertionOffset,
@@ -233,7 +233,7 @@ test('inserts a file directive after a shebang', () => {
   })
   const actions = getActions(text, [result], text.indexOf('console'))
 
-  expect(actions[1]).toEqual({
+  expect(actions[1]).toStrictEqual({
     edits: [
       {
         endOffset: text.indexOf('\n') + 1,
@@ -256,7 +256,7 @@ test('inserts a file directive after a byte order mark', () => {
   })
   const actions = getActions(text, [result], 5)
 
-  expect(actions[1].edits).toEqual([
+  expect(actions[1].edits).toStrictEqual([
     {
       endOffset: 1,
       inserted: '/* eslint-disable no-console */\n',
@@ -315,7 +315,7 @@ test('does not return disable actions for parsing errors', () => {
     ruleId: null,
   })
 
-  expect(getActions(text, [result], 13)).toEqual([])
+  expect(getActions(text, [result], 13)).toStrictEqual([])
 })
 
 test('deduplicates actions for the same rule', () => {
@@ -338,7 +338,7 @@ test('keeps disable scopes distinguishable before a long rule name', () => {
   const ruleId = '@typescript-eslint/prefer-readonly-parameter-types'
   const actions = getActions('const value = "test"', [createResult({ ruleId })])
 
-  expect(actions.map((action) => action.name)).toEqual([`Disable for this line: ${ruleId}`, `Disable for the entire file: ${ruleId}`])
+  expect(actions.map((action) => action.name)).toStrictEqual([`Disable for this line: ${ruleId}`, `Disable for the entire file: ${ruleId}`])
   expect(actions[0].edits[0].inserted).toBe(`// eslint-disable-next-line ${ruleId}\n`)
   expect(actions[1].edits[0].inserted).toBe(`/* eslint-disable ${ruleId} */\n`)
 })

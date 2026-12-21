@@ -25,7 +25,7 @@ test('lints the supplied document', async () => {
 test('refreshes the active document diagnostics when no document is supplied', async () => {
   updateDiagnostics.mockResolvedValue()
 
-  await expect(LintDocument.lintDocumentWithDependencies(undefined, updateDiagnostics, provideDiagnostics)).resolves.toEqual([])
+  await expect(LintDocument.lintDocumentWithDependencies(undefined, updateDiagnostics, provideDiagnostics)).resolves.toStrictEqual([])
   expect(updateDiagnostics).toHaveBeenCalledWith()
   expect(provideDiagnostics).not.toHaveBeenCalled()
 })

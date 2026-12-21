@@ -100,7 +100,7 @@ const config = (compilerOptions: unknown) => ({
 test('syntax-only and supplied programs do not read declarations', async () => {
   for (const options of [{}, { project: false }, { programs: [{}], project: './tsconfig.json' }]) {
     const result = await prepare(options)
-    expect(result.requests).toEqual([])
+    expect(result.requests).toStrictEqual([])
   }
 })
 
@@ -135,7 +135,7 @@ test('WebWorker libs and document reference-lib directives remain available', as
 
 test('noLib omits libraries', async () => {
   const result = await prepare({ project: './tsconfig.json' }, config({ noLib: true, types: [] }))
-  expect(result.libraries).toEqual([])
+  expect(result.libraries).toStrictEqual([])
 })
 
 test('library discovery releases ambient type inputs and preserves project library references', async () => {

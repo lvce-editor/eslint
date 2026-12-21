@@ -130,7 +130,7 @@ test('defers persistent invalidation until the next resolution', async () => {
   await ModuleResolutionWorker.runInSession(() =>
     ModuleResolutionWorker.loadEslintConfig('file:///workspace/eslint.config.js', 'file:///workspace/src/file.js'),
   )
-  expect(invocations.slice(-3)).toEqual([
+  expect(invocations.slice(-3)).toStrictEqual([
     [
       'ModuleResolution.invalidateCacheKeys',
       ['module:file:///workspace/eslint.config.js:file:///workspace/src/file.js', 'config-dependencies:file:///workspace/eslint.config.js'],
@@ -144,7 +144,10 @@ test('defers persistent invalidation until the next resolution', async () => {
     ModuleGraphDependencies.getAffectedCacheKeys({
       changed: ['file:///workspace/config/shared.js'],
     }),
-  ).toEqual(['module:file:///workspace/eslint.config.js:file:///workspace/src/file.js', 'config-dependencies:file:///workspace/eslint.config.js'])
+  ).toStrictEqual([
+    'module:file:///workspace/eslint.config.js:file:///workspace/src/file.js',
+    'config-dependencies:file:///workspace/eslint.config.js',
+  ])
   expect(ModuleResolutionWorker.state.rpcPromise).toBeUndefined()
 })
 

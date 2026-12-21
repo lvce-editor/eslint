@@ -127,7 +127,7 @@ afterAll(() => {
 
 describe('banner Buffer fallback', () => {
   test.each([['alloc'], ['allocUnsafe'], ['allocUnsafeSlow']])('%s creates a Uint8Array of the requested size', (method) => {
-    expect(bufferShim[method](4)).toEqual(new Uint8Array(4))
+    expect(bufferShim[method](4)).toStrictEqual(new Uint8Array(4))
   })
 
   test('exposes the compatibility bigint property', () => {
@@ -152,15 +152,15 @@ describe('banner Buffer fallback', () => {
   })
 
   test('concat combines typed arrays and strings', () => {
-    expect(bufferShim.concat([new Uint8Array([1]), 'A', { unsupported: true }])).toEqual(new Uint8Array([1, 65]))
+    expect(bufferShim.concat([new Uint8Array([1]), 'A', { unsupported: true }])).toStrictEqual(new Uint8Array([1, 65]))
   })
 
   test('concat honors an explicit total length', () => {
-    expect(bufferShim.concat([new Uint8Array([1, 2])], 4)).toEqual(new Uint8Array([1, 2, 0, 0]))
+    expect(bufferShim.concat([new Uint8Array([1, 2])], 4)).toStrictEqual(new Uint8Array([1, 2, 0, 0]))
   })
 
   test('from encodes strings and preserves binary values', () => {
-    expect(bufferShim.from('A', 'utf8')).toEqual(new Uint8Array([65]))
+    expect(bufferShim.from('A', 'utf8')).toStrictEqual(new Uint8Array([65]))
     const value = new Uint8Array([1, 2])
     expect(bufferShim.from(value)).toBe(value)
   })
@@ -173,15 +173,15 @@ describe('banner Buffer fallback', () => {
 describe('banner process fallback', () => {
   test('exposes stable browser process metadata', () => {
     expect(processShim.arch).toBe('x64')
-    expect(processShim.argv).toEqual([])
+    expect(processShim.argv).toStrictEqual([])
     expect(processShim.cwd()).toBe('/')
-    expect(processShim.env).toEqual({})
+    expect(processShim.env).toStrictEqual({})
     expect(processShim.pid).toBe(1)
     expect(processShim.platform).toBe('browser')
     expect(processShim.ppid).toBe(0)
     expect(processShim.title).toBe('browser')
     expect(processShim.version).toBe('v0.0.0')
-    expect(processShim.versions).toEqual({ node: '0.0.0' })
+    expect(processShim.versions).toStrictEqual({ node: '0.0.0' })
     expect(processShim.exit()).toBeUndefined()
   })
 
@@ -195,7 +195,7 @@ describe('banner process fallback', () => {
   })
 
   test('reports zeroed memory usage', () => {
-    expect(processShim.memoryUsage()).toEqual({
+    expect(processShim.memoryUsage()).toStrictEqual({
       arrayBuffers: 0,
       external: 0,
       heapTotal: 0,

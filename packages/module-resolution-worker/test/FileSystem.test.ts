@@ -53,7 +53,7 @@ test('includes failed reads in a capture', async () => {
 
   const capture = await FileSystem.captureFileReads(() => FileSystem.readFile('/workspace/missing.js'))
 
-  expect(capture.error).toEqual(new Error('missing'))
+  expect(capture.error).toStrictEqual(new Error('missing'))
   expect(capture.reads).toHaveLength(1)
   expect(capture.reads[0]).toMatchObject({
     error: 'missing',

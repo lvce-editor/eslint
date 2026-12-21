@@ -149,7 +149,7 @@ test.each([
       },
       resolutions: { [`${inspection}\0typescript`]: compiler },
     }).exports
-    expect(result).toEqual({ dom: !custom, type: 'string', worker: false })
+    expect(result).toStrictEqual({ dom: !custom, type: 'string', worker: false })
     if (custom) expect(requests).toContain(`${prefix}node_modules/@typescript/lib-dom/index.d.ts`)
     const initialRequests = requests.length
     await graph.prepareTypeScriptLibraries!(available[`${prefix}src/file.ts`].replace('libraryValue', 'renamedValue'), filePath, baseDirectory, {

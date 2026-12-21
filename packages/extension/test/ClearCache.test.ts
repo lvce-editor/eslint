@@ -31,5 +31,5 @@ test('clears ESLint memory and persistent caches', async () => {
   expect(clearLintResultCache).toHaveBeenCalledTimes(1)
   expect(clearModuleResolutionCache).toHaveBeenCalledTimes(1)
   expect(clearSuppressionsCache).toHaveBeenCalledTimes(1)
-  expect(deleteCache.mock.calls).toEqual([['eslint-file-content-v2'], ['eslint-lint-result-v1']])
+  expect(deleteCache.mock.calls).toStrictEqual([['eslint-file-content-v2'], ['eslint-lint-result-v1']])
 })

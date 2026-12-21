@@ -4,7 +4,7 @@ import * as GetDiagnosticProviders from '../src/parts/GetDiagnosticProviders/Get
 test('registers diagnostics for supported languages', () => {
   const providers = GetDiagnosticProviders.getDiagnosticProviders()
 
-  expect(providers.map(({ id, languageId }) => ({ id, languageId }))).toEqual([
+  expect(providers.map(({ id, languageId }) => ({ id, languageId }))).toStrictEqual([
     { id: 'eslint.javascript', languageId: 'javascript' },
     { id: 'eslint.javascriptreact', languageId: 'javascriptreact' },
     { id: 'eslint.typescript', languageId: 'typescript' },

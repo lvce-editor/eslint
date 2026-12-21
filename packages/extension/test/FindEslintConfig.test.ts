@@ -79,7 +79,7 @@ test('captures an uncached config discovery trace', async () => {
   const trace = await FindEslintConfig.findEslintConfig('/workspace/src/file.js', true)
 
   expect(trace.configPath).toBe('/workspace/eslint.config.js')
-  expect(trace.directories).toEqual(['/workspace/src', '/workspace'])
+  expect(trace.directories).toStrictEqual(['/workspace/src', '/workspace'])
   expect(trace.directoryReadCount).toBe(2)
   expect(trace.durationMs).toBeGreaterThanOrEqual(0)
 })

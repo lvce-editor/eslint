@@ -34,7 +34,7 @@ test('loads a commonjs config', () => {
       '/workspace/eslint.config.js': `module.exports = [{ rules: {} }]`,
     }),
   )
-  expect(value).toEqual([{ rules: {} }])
+  expect(value).toStrictEqual([{ rules: {} }])
 })
 
 test('removes dependency source map directives while preserving line numbers', () => {
@@ -62,7 +62,7 @@ test('reuses namespace wrappers with live exports and default imports', () => {
     ),
   )
 
-  expect(value).toEqual({
+  expect(value).toStrictEqual({
     defaultIsSource: true,
     descriptor: expect.objectContaining({
       configurable: false,
@@ -91,7 +91,7 @@ test('rechecks wrapper shape after circular export initialization', () => {
     ),
   )
 
-  expect(value).toEqual({
+  expect(value).toStrictEqual({
     after: true,
     before: undefined,
     reusedAfterInitialization: false,
@@ -112,7 +112,7 @@ test('does not reuse a wrapper after module.exports replacement', () => {
     ),
   )
 
-  expect(value).toEqual({
+  expect(value).toStrictEqual({
     currentDefault: true,
     different: true,
     previousDefault: true,
@@ -165,7 +165,7 @@ test('reuses TypeScript exports across recognized helpers', () => {
     ),
   )
 
-  expect(value).toEqual({ default: 'test', same: true, version: 'test' })
+  expect(value).toStrictEqual({ default: 'test', same: true, version: 'test' })
 })
 
 test('runs deferred cspell-compatible work without worker threads', async () => {
@@ -186,10 +186,10 @@ test('runs deferred cspell-compatible work without worker threads', async () => 
   )
 
   const lint = loaded.exports as (text: string) => unknown
-  expect(lint('mistkae')).toEqual({ errors: [], issues: [] })
+  expect(lint('mistkae')).toStrictEqual({ errors: [], issues: [] })
   expect(loaded.compatibilityRuntime.hasPending()).toBe(true)
   await loaded.compatibilityRuntime.flush()
-  expect(lint('mistkae')).toEqual({
+  expect(lint('mistkae')).toStrictEqual({
     errors: [],
     issues: ['mistkae'],
   })
@@ -227,7 +227,7 @@ test('unwraps a babel esm default export', () => {
       '/workspace/eslint.config.js': `Object.defineProperty(exports, '__esModule', { value: true }); exports.default = [{ rules: {} }]`,
     }),
   )
-  expect(value).toEqual([{ rules: {} }])
+  expect(value).toStrictEqual([{ rules: {} }])
 })
 
 test('loads a relative dependency', () => {
@@ -275,7 +275,7 @@ test('supports circular commonjs modules', () => {
       },
     ),
   )
-  expect(value).toEqual([{ name: 'a' }])
+  expect(value).toStrictEqual([{ name: 'a' }])
 })
 
 test('provides the path shim', () => {
@@ -293,7 +293,7 @@ test('preserves trailing separators for directory joins', () => {
       '/workspace/eslint.config.js': `const path = require('node:path'); const joined = path.join('/workspace/.eslint-plugin-local', '../'); module.exports = [joined, path.normalize(joined)]`,
     }),
   )
-  expect(value).toEqual(['/workspace/', '/workspace/'])
+  expect(value).toStrictEqual(['/workspace/', '/workspace/'])
 })
 
 test('preserves relative paths for relative joins and normalization', () => {
@@ -302,7 +302,7 @@ test('preserves relative paths for relative joins and normalization', () => {
       '/workspace/eslint.config.js': `const path = require('node:path'); const root = path.normalize(path.join('/workspace/.eslint-plugin-local', '../')); const relative = path.normalize('/workspace/src/main.ts').substring(root.length); module.exports = [relative, path.posix.join(path.posix.dirname(relative), './vs/base/common/jsonc.js'), path.join('src', '../build'), path.normalize('src/../main.ts')]`,
     }),
   )
-  expect(value).toEqual(['src/main.ts', 'src/vs/base/common/jsonc.js', 'build', 'main.ts'])
+  expect(value).toStrictEqual(['src/main.ts', 'src/vs/base/common/jsonc.js', 'build', 'main.ts'])
 })
 
 test('provides path posix and win32 entry points', () => {
@@ -311,7 +311,7 @@ test('provides path posix and win32 entry points', () => {
       '/workspace/eslint.config.js': `module.exports = [require('node:path/posix').basename('/a/b'), require('node:path/win32').basename('/a/b')]`,
     }),
   )
-  expect(value).toEqual(['b', 'b'])
+  expect(value).toStrictEqual(['b', 'b'])
 })
 
 test('resolves paths with node semantics', () => {
@@ -320,7 +320,7 @@ test('resolves paths with node semantics', () => {
       '/workspace/eslint.config.js': `const path = require('path'); module.exports = [path.resolve('/workspace', '/'), path.resolve('/workspace', 'src'), path.resolve('src')]`,
     }),
   )
-  expect(value).toEqual(['/', '/workspace/src', '/workspace/src'])
+  expect(value).toStrictEqual(['/', '/workspace/src', '/workspace/src'])
 })
 
 test('provides the performance hooks shim', () => {
@@ -338,7 +338,7 @@ test('provides a single-cpu os shim', () => {
       '/workspace/eslint.config.js': `const os = require('os'); module.exports = [os.cpus().length, os.availableParallelism(), os.release()]`,
     }),
   )
-  expect(value).toEqual([1, 1, ''])
+  expect(value).toStrictEqual([1, 1, ''])
 })
 
 test('provides a safe process shim to config dependencies', () => {
@@ -347,7 +347,7 @@ test('provides a safe process shim to config dependencies', () => {
       '/workspace/eslint.config.js': `const processModule = require('node:process'); module.exports = [processModule.version, processModule.versions.node, processModule.argv.length, processModule.features.typescript, typeof processModule.hrtime.bigint(), processModule.platform, processModule.stdout.isTTY, processModule.stderr.fd]`,
     }),
   )
-  expect(value).toEqual(['v0.0.0', '0.0.0', 0, false, 'bigint', 'linux', false, 2])
+  expect(value).toStrictEqual(['v0.0.0', '0.0.0', 0, false, 'bigint', 'linux', false, 2])
 })
 
 test('provides process as a commonjs module global', () => {
@@ -391,7 +391,7 @@ test('provides a readable stream shim for synchronous dependencies', () => {
       '/workspace/eslint.config.js': `const { Readable } = require('stream'); const stream = new Readable(); const values = []; stream.on('data', value => values.push(value)); stream.push('value'); stream.push(null); module.exports = values`,
     }),
   )
-  expect(value).toEqual(['value'])
+  expect(value).toStrictEqual(['value'])
 })
 
 test('provides the node global alias to config dependencies', () => {
@@ -400,7 +400,7 @@ test('provides the node global alias to config dependencies', () => {
       '/workspace/eslint.config.js': `module.exports = [global.Array === Array, global.console === console, global.globalThis === globalThis]`,
     }),
   )
-  expect(value).toEqual([true, true, true])
+  expect(value).toStrictEqual([true, true, true])
 })
 
 test('provides a SharedArrayBuffer fallback to config dependencies', () => {
@@ -415,7 +415,7 @@ test('provides a SharedArrayBuffer fallback to config dependencies', () => {
         '/workspace/eslint.config.js': `const buffer = new SharedArrayBuffer(4); module.exports = [buffer.byteLength, buffer instanceof SharedArrayBuffer]`,
       }),
     )
-    expect(value).toEqual([4, true])
+    expect(value).toStrictEqual([4, true])
   } finally {
     Object.defineProperty(globalThis, 'SharedArrayBuffer', descriptor)
   }
@@ -427,7 +427,7 @@ test('provides node immediate timer shims to config dependencies', () => {
       '/workspace/eslint.config.js': `const handle = setImmediate(() => {}); clearImmediate(handle); module.exports = [typeof setImmediate, typeof clearImmediate]`,
     }),
   )
-  expect(value).toEqual(['function', 'function'])
+  expect(value).toStrictEqual(['function', 'function'])
 })
 
 test('provides receiver-independent timers to config dependencies', async () => {
@@ -468,7 +468,7 @@ module.exports = new Promise((resolve) => {
 })`,
       }),
     )
-    await expect(value).resolves.toEqual(['microtask', 'interval', 'timeout'])
+    await expect(value).resolves.toStrictEqual(['microtask', 'interval', 'timeout'])
   } finally {
     for (const [name, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor)
@@ -482,7 +482,7 @@ test('provides deep strict equality to config dependencies', () => {
       '/workspace/eslint.config.js': `const { isDeepStrictEqual } = require('node:util'); module.exports = [isDeepStrictEqual(['.ts'], ['.ts']), isDeepStrictEqual({ nested: [1] }, { nested: [2] })]`,
     }),
   )
-  expect(value).toEqual([true, false])
+  expect(value).toStrictEqual([true, false])
 })
 
 test('provides util.deprecate to config dependencies', () => {
@@ -500,7 +500,7 @@ test('provides node module builtin metadata', () => {
       '/workspace/eslint.config.js': `const moduleApi = require('node:module'); module.exports = [moduleApi.isBuiltin('fs'), moduleApi.isBuiltin('http'), moduleApi.builtinModules.includes('worker_threads')]`,
     }),
   )
-  expect(value).toEqual([true, false, true])
+  expect(value).toStrictEqual([true, false, true])
 })
 
 test('provides commonjs extension metadata', () => {
@@ -509,7 +509,7 @@ test('provides commonjs extension metadata', () => {
       '/workspace/eslint.config.js': `module.exports = Object.keys(require.extensions)`,
     }),
   )
-  expect(value).toEqual(['.js', '.json'])
+  expect(value).toStrictEqual(['.js', '.json'])
 })
 
 test('provides a chainable crypto hash shim', () => {
@@ -528,7 +528,7 @@ test('validates vm source without evaluating it', () => {
       '/workspace/eslint.config.js': `const vm = require('vm'); globalThis.__eslintVmExecuted = false; vm.runInNewContext('globalThis.__eslintVmExecuted = true'); let rejected = false; try { vm.runInNewContext('const =') } catch { rejected = true }; module.exports = [globalThis.__eslintVmExecuted, rejected]`,
     }),
   )
-  expect(value).toEqual([false, true])
+  expect(value).toStrictEqual([false, true])
 })
 
 test('prevents child process execution', () => {
@@ -580,7 +580,7 @@ test('reads preloaded virtual files through file URL objects', () => {
     }),
     files: { '/workspace/data file.json': 'safe' },
   })
-  expect(value).toEqual(['safe', 'safe', true, true])
+  expect(value).toStrictEqual(['safe', 'safe', true, true])
 })
 
 test('exposes non-module workspace files with node buffer decoding', () => {
@@ -602,7 +602,7 @@ test('provides virtual fs stat and realpath helpers', () => {
     }),
     files: { '/workspace/data.json': 'safe' },
   })
-  expect(value).toEqual([true, true, '/workspace'])
+  expect(value).toStrictEqual([true, true, '/workspace'])
 })
 
 test('rejects fs reads outside the virtual graph', () => {
@@ -631,7 +631,7 @@ test('provides IP address helpers', () => {
       '/workspace/eslint.config.js': `const net = require('node:net'); module.exports = [net.isIP('127.0.0.1'), net.isIP('::1'), net.isIP('example.com')]`,
     }),
   )
-  expect(value).toEqual([4, 6, 0])
+  expect(value).toStrictEqual([4, 6, 0])
 })
 
 test('lets config modules catch missing optional dependencies', () => {
@@ -666,7 +666,7 @@ test('supports virtual directory discovery and absolute dynamic requires', () =>
       '/workspace/rules/second.js': `module.exports = 'second'`,
     }),
   )
-  expect(value).toEqual(['first', 'second'])
+  expect(value).toStrictEqual(['first', 'second'])
 })
 
 test('resolves absolute dynamic requires without an extension', () => {
@@ -749,7 +749,7 @@ test('discovers lazy modules through virtual directory listings', () => {
     resolutions: {},
   })
 
-  expect(result.exports).toEqual(['first', 'second'])
+  expect(result.exports).toStrictEqual(['first', 'second'])
 })
 
 test('does not expose executable sources through readFileSync', () => {
@@ -862,7 +862,7 @@ test('preserves remote module URLs through node url and path shims', () => {
     },
     resolutions: {},
   })
-  expect(value).toEqual([entry, entry, { remote: true }])
+  expect(value).toStrictEqual([entry, entry, { remote: true }])
 })
 
 test('exposes remote files to native-path consumers without sharing hosts', () => {
@@ -877,7 +877,7 @@ test('exposes remote files to native-path consumers without sharing hosts', () =
       modules: { [entry]: source },
       resolutions: {},
     })
-    expect(result.exports).toEqual(['/workspace', '/workspace/tsconfig.json', true, host, ['tsconfig.json', 'eslint.config.js'], true])
+    expect(result.exports).toStrictEqual(['/workspace', '/workspace/tsconfig.json', true, host, ['tsconfig.json', 'eslint.config.js'], true])
   }
 })
 
@@ -909,12 +909,12 @@ test('discovers deferred dictionaries synchronously and reads fresh contents asy
     const fs = loaded.exports as typeof NodeFs
     expect(fs.existsSync('/workspace/dicts/words.txt')).toBe(true)
     expect(fs.statSync('/workspace/dicts/words.txt.gz').isFile()).toBe(true)
-    expect(fs.readdirSync('/workspace/dicts', { withFileTypes: true }).map((entry) => [entry.name, entry.isFile()])).toEqual([
+    expect(fs.readdirSync('/workspace/dicts', { withFileTypes: true }).map((entry) => [entry.name, entry.isFile()])).toStrictEqual([
       ['words.txt', true],
       ['words.txt.gz', true],
     ])
     expect(fs.readFileSync('/workspace/cspell.json', 'utf8')).toBe('{}')
-    expect(calls).toEqual([])
+    expect(calls).toStrictEqual([])
     await expect(fs.promises.readFile('/workspace/dicts/words.txt', 'utf8')).resolves.toBe('first')
     content = 'second'
     // No cached raw copy: subsequent readers see the current file, including

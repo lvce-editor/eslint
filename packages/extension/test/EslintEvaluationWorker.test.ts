@@ -28,9 +28,11 @@ test('runs linting in the eslint evaluation worker', async () => {
     }
   }
 
-  await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js')).resolves.toEqual([])
+  await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js')).resolves.toStrictEqual([])
   expect(workerId).toBe('builtin.eslint.evaluation-worker')
-  expect(invocations).toEqual([['EslintEvaluation.lint', 'const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js', undefined]])
+  expect(invocations).toStrictEqual([
+    ['EslintEvaluation.lint', 'const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js', undefined],
+  ])
 })
 
 test('reuses one worker for concurrent lint requests', async () => {
@@ -63,7 +65,7 @@ test('retries worker creation after initialization fails', async () => {
   EslintEvaluationWorker.state.createRpc = createRpc
 
   await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/file.js')).rejects.toThrow('worker startup failed')
-  await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/file.js')).resolves.toEqual([])
+  await expect(EslintEvaluationWorker.lint('const value = 1', '/workspace/file.js')).resolves.toStrictEqual([])
 
   expect(createRpc).toHaveBeenCalledTimes(2)
 })
@@ -79,7 +81,7 @@ test('clears evaluated module caches in the evaluation worker', async () => {
 
   await EslintEvaluationWorker.clearCache()
 
-  expect(invocations).toEqual([['EslintEvaluation.clearCache']])
+  expect(invocations).toStrictEqual([['EslintEvaluation.clearCache']])
 })
 
 test('disposes the evaluation worker', async () => {
@@ -95,7 +97,7 @@ test('disposes the evaluation worker', async () => {
   await EslintEvaluationWorker.clearCache()
   await EslintEvaluationWorker.dispose()
 
-  expect(invocations).toEqual([['EslintEvaluation.clearCache'], ['Worker.dispose']])
+  expect(invocations).toStrictEqual([['EslintEvaluation.clearCache'], ['Worker.dispose']])
   expect(dispose).toHaveBeenCalledTimes(1)
   expect(EslintEvaluationWorker.state.rpcPromise).toBeUndefined()
 })
@@ -121,7 +123,7 @@ test('requests fresh performance stats from the evaluation worker', async () => 
 
   await EslintEvaluationWorker.lint('const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js', undefined, true)
 
-  expect(invocations).toEqual([
+  expect(invocations).toStrictEqual([
     ['EslintEvaluation.lint', 'const value = 1', '/workspace/src/file.js', '/workspace/eslint.config.js', undefined, true],
   ])
 })

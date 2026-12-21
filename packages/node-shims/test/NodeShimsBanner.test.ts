@@ -91,7 +91,7 @@ describe('banner path shim', () => {
 
 describe('banner file system shims', () => {
   test('provides file descriptor constants', () => {
-    expect(getNodeModule('node:fs').constants).toEqual({
+    expect(getNodeModule('node:fs').constants).toStrictEqual({
       O_RDONLY: 0,
       O_RDWR: 2,
       O_WRONLY: 1,
@@ -255,7 +255,7 @@ describe('banner url and crypto shims', () => {
 
 describe('banner events and module shims', () => {
   test('creates require functions from module paths', () => {
-    expect(getNodeModule('node:module')._cache).toEqual({})
+    expect(getNodeModule('node:module')._cache).toStrictEqual({})
     expect(getNodeModule('node:module').createRequire('/file.js')).toBe(globalThis.require)
     expect(globalThis.modules?.module).toBe(getNodeModule('node:module'))
   })
