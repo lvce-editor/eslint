@@ -228,7 +228,7 @@ test('imports a commonjs module marked as an es module without a default export'
 
   evaluate(module, module.exports, () => plugin)
 
-  expect((module.exports as Record<string, unknown>).default).toEqual({
+  expect((module.exports as Record<string, unknown>).default).toStrictEqual({
     local: true,
   })
 })
@@ -264,7 +264,7 @@ test('keeps cache entries distinct by file extension', async () => {
     .map(([key]) => getRequestKey(key))
     .filter((url) => url.startsWith('https://eslint-module-analysis-cache.invalid/'))
   expect(analysisUrls).toHaveLength(2)
-  expect(analysisUrls).toEqual(
+  expect(analysisUrls).toStrictEqual(
     expect.arrayContaining([expect.stringMatching(/\/module\/cjs\/[\da-f]{64}$/), expect.stringMatching(/\/module\/js\/[\da-f]{64}$/)]),
   )
 })
@@ -357,7 +357,7 @@ test('preloads only the active typescript project in a large workspace', async (
       "include": ["src", "../types/shared.d.ts"],
     }`,
   )
-  expect(Object.keys(graph.files).toSorted((left, right) => left.localeCompare(right))).toEqual([
+  expect(Object.keys(graph.files).toSorted((left, right) => left.localeCompare(right))).toStrictEqual([
     '/large-workspace/project-a/src/file.ts',
     '/large-workspace/project-a/tsconfig.json',
     '/large-workspace/tsconfig.base.json',
@@ -394,7 +394,7 @@ test('preloads only the active file when a typescript project exceeds the file l
 
   const graph = await LoadEslintConfig.loadEslintConfig('/large-project/eslint.config.js', '/large-project/src/file-8199.ts')
 
-  expect(graph.files).toEqual({
+  expect(graph.files).toStrictEqual({
     '/large-project/src/dependency.ts': `export const dependency = true`,
     '/large-project/src/file-8199.ts': `import type { dependency } from './dependency.ts'; export const value8199 = 8199`,
     '/large-project/tsconfig.json': `{ "include": ["src"] }`,
@@ -785,7 +785,7 @@ test('allows a missing optional dependency inside try-catch', async () => {
     '/workspace/eslint.config.js': `try { require('optional-plugin') } catch {} module.exports = []`,
   })
   const graph = await LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js')
-  expect(graph.resolutions).toEqual({})
+  expect(graph.resolutions).toStrictEqual({})
 })
 
 test('resolves positive and missing candidates from cached directory entries', async () => {
@@ -877,7 +877,7 @@ test('stats a windows short-name path that is absent from directory entries', as
   const graph = await LoadEslintConfig.loadEslintModule('/C:/Users/RUNNER~1/AppData/Local/Temp/project/test.js')
 
   expect(graph.entry).toBe('/C:/Users/RUNNER~1/AppData/Local/Temp/project/node_modules/eslint/index.js')
-  expect(statFile.mock.calls).toEqual([['file:///C:/Users/RUNNER~1'], ['file:///C:/Users/RUNNER~1']])
+  expect(statFile.mock.calls).toStrictEqual([['file:///C:/Users/RUNNER~1'], ['file:///C:/Users/RUNNER~1']])
 })
 
 test('does not preload require examples from comments', async () => {
@@ -885,7 +885,7 @@ test('does not preload require examples from comments', async () => {
     '/workspace/eslint.config.js': `// Example: require('not-installed')\nmodule.exports = []`,
   })
   const graph = await LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js')
-  expect(graph.resolutions).toEqual({})
+  expect(graph.resolutions).toStrictEqual({})
 })
 
 test('does not preload require examples from strings', async () => {
@@ -893,7 +893,7 @@ test('does not preload require examples from strings', async () => {
     '/workspace/eslint.config.js': `module.exports = [{ message: "Use require('not-installed') here" }]`,
   })
   const graph = await LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js')
-  expect(graph.resolutions).toEqual({})
+  expect(graph.resolutions).toStrictEqual({})
 })
 
 test('does not preload lazy function dependencies', async () => {
@@ -901,7 +901,7 @@ test('does not preload lazy function dependencies', async () => {
     '/workspace/eslint.config.js': `const load = () => require('loaded-later'); module.exports = []`,
   })
   const graph = await LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js')
-  expect(graph.resolutions).toEqual({})
+  expect(graph.resolutions).toStrictEqual({})
 })
 
 test('preloads requires inside a block-bodied memoized lazy callback', async () => {
@@ -1282,7 +1282,7 @@ test('handles recursive helper calls and optional dependencies', async () => {
     '/workspace/eslint.config.js': `function load() { if (false) load(); return require('not-installed') } try { load() } catch {} module.exports = []`,
   })
   const graph = await LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js')
-  expect(graph.resolutions).toEqual({})
+  expect(graph.resolutions).toStrictEqual({})
 })
 
 test.each(['jsx', 'tsx'])('preloads imports from a %s React document', async (extension) => {
@@ -1307,8 +1307,8 @@ test('reuses config dependencies when opening another TypeScript file', async ()
   const first = await LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js', '/workspace/src/first.ts')
   const result = await FileSystem.captureFileReads(() => LoadEslintConfig.loadEslintConfig('/workspace/eslint.config.js', '/workspace/src/second.ts'))
   expect(result.error).toBeUndefined()
-  expect(result.reads.filter((read) => read.path.includes('/node_modules/'))).toEqual([])
-  expect(result.result?.modules).toEqual(first.modules)
+  expect(result.reads.filter((read) => read.path.includes('/node_modules/'))).toStrictEqual([])
+  expect(result.result?.modules).toStrictEqual(first.modules)
   expect(result.result?.files['/workspace/src/second.ts']).toBe('export const second = 2')
   expect(result.result?.files['/workspace/src/first.ts']).toBeUndefined()
   expect(first.files['/workspace/src/second.ts']).toBeUndefined()
@@ -1338,8 +1338,8 @@ test('restores shared config dependencies in a fresh resolver and invalidates th
     freshResolver.loadEslintConfig('/restart-workspace/eslint.config.js', '/restart-workspace/src/second.ts'),
   )
   expect(restored.error).toBeUndefined()
-  expect(restored.reads.filter((read) => read.path.includes('/node_modules/'))).toEqual([])
-  expect(restored.result?.modules).toEqual(first.modules)
+  expect(restored.reads.filter((read) => read.path.includes('/node_modules/'))).toStrictEqual([])
+  expect(restored.result?.modules).toStrictEqual(first.modules)
   expect(restored.result?.files['/restart-workspace/src/first.ts']).toBeUndefined()
   expect(restored.result?.files['/restart-workspace/src/second.ts']).toBe('export const second = 2')
   jest.resetModules()
@@ -1350,8 +1350,8 @@ test('restores shared config dependencies in a fresh resolver and invalidates th
     reopenedResolver.loadEslintConfig('/restart-workspace/eslint.config.js', '/restart-workspace/src/second.ts'),
   )
   expect(reopened.error).toBeUndefined()
-  expect(reopened.reads.filter((read) => read.path.includes('/node_modules/'))).toEqual([])
-  expect(reopened.result?.modules).toEqual(first.modules)
+  expect(reopened.reads.filter((read) => read.path.includes('/node_modules/'))).toStrictEqual([])
+  expect(reopened.result?.modules).toStrictEqual(first.modules)
   expect(reopened.result?.files['/restart-workspace/src/second.ts']).toBe('export const second = 2')
   state.files['/restart-workspace/node_modules/plugin/index.js'] = 'export default { rules: {} }'
   await freshResolver.invalidateCacheKeys([

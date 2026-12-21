@@ -29,7 +29,7 @@ test('resolves and evaluates the project config and eslint modules', async () =>
       loadEslintConfig,
       loadEslintModule,
     }),
-  ).resolves.toEqual([])
+  ).resolves.toStrictEqual([])
   expect(loadEslintConfig).toHaveBeenCalledWith('/workspace/eslint.config.js', '/workspace/src/file.js')
   expect(loadEslintModule).toHaveBeenCalledWith('/workspace/src/file.js', '/workspace/eslint.config.js')
 })
@@ -147,7 +147,7 @@ test('discards a stale runtime and retries once with fresh graphs', async () => 
   }
 
   await EslintEvaluation.lintWithDependencies('', '/workspace/first.js', configPath, undefined, dependencies)
-  await expect(EslintEvaluation.lintWithDependencies('', '/workspace/second.js', configPath, undefined, dependencies)).resolves.toEqual([])
+  await expect(EslintEvaluation.lintWithDependencies('', '/workspace/second.js', configPath, undefined, dependencies)).resolves.toStrictEqual([])
 
   expect(reloadEslintConfig).toHaveBeenCalledTimes(1)
   expect(reloadEslintModule).toHaveBeenCalledTimes(1)
@@ -171,7 +171,7 @@ test('retries a failed graph load', async () => {
     })
 
   await expect(lint()).rejects.toThrow('temporary failure')
-  await expect(lint()).resolves.toEqual([])
+  await expect(lint()).resolves.toStrictEqual([])
   expect(loadEslintConfig).toHaveBeenCalledTimes(2)
 })
 
@@ -209,8 +209,8 @@ test('captures config evaluation and lint timings', async () => {
   })
 
   expect(trace.error).toBeUndefined()
-  expect(trace.configResolution).toEqual(resolutionStats)
-  expect(trace.eslintResolution).toEqual(resolutionStats)
+  expect(trace.configResolution).toStrictEqual(resolutionStats)
+  expect(trace.eslintResolution).toStrictEqual(resolutionStats)
   expect(trace.eslintEvaluation?.durationMs).toBeGreaterThanOrEqual(0)
   expect(trace.configEvaluation?.durationMs).toBeGreaterThanOrEqual(0)
   expect(trace.lint?.durationMs).toBeGreaterThanOrEqual(0)
@@ -270,12 +270,12 @@ test('preserves pending evaluation across invalidation without caching stale gra
 
   expect(stale[0].severity).toBe('warning')
   expect(fresh[0].severity).toBe('error')
-  expect(fresh[0].fix).toEqual({ range: [5, 5], text: ';' })
-  await expect(lint('edited')).resolves.toEqual([{ ...fresh[0], fix: { range: [6, 6], text: ';' } }])
-  await expect(lint('value;')).resolves.toEqual([])
+  expect(fresh[0].fix).toStrictEqual({ range: [5, 5], text: ';' })
+  await expect(lint('edited')).resolves.toStrictEqual([{ ...fresh[0], fix: { range: [6, 6], text: ';' } }])
+  await expect(lint('value;')).resolves.toStrictEqual([])
   expect(loadEslintConfig).toHaveBeenCalledTimes(2)
   EslintEvaluation.clearCache()
-  await expect(lint('value')).resolves.toEqual(fresh)
+  await expect(lint('value')).resolves.toStrictEqual(fresh)
   expect(loadEslintConfig).toHaveBeenCalledTimes(3)
 })
 
@@ -327,10 +327,10 @@ test('tracing and cache invalidation preserve an active lint with lazy module ac
       }),
     })
     expect(trace.error).toBeUndefined()
-    expect(trace.lint?.diagnostics).toEqual([])
-    await expect(lint('fresh')).resolves.toEqual([])
+    expect(trace.lint?.diagnostics).toStrictEqual([])
+    await expect(lint('fresh')).resolves.toStrictEqual([])
     resume()
-    await expect(pending).resolves.toEqual([])
+    await expect(pending).resolves.toStrictEqual([])
   } finally {
     resume()
     delete globals.__eslintPendingLint

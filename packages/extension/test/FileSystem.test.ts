@@ -66,7 +66,7 @@ test('getFileHashes batches uri hashing and primes subsequent content reads', as
   getFileHashes.mockResolvedValueOnce(['content-hash', null])
   getText.mockResolvedValueOnce('content')
 
-  await expect(FileSystem.getFileHashes(['/workspace/file.js', '/workspace/missing.js'])).resolves.toEqual(['content-hash', null])
+  await expect(FileSystem.getFileHashes(['/workspace/file.js', '/workspace/missing.js'])).resolves.toStrictEqual(['content-hash', null])
   await expect(FileSystem.readFile('/workspace/file.js')).resolves.toBe('content')
 
   expect(getFileHashes).toHaveBeenCalledWith(['file:///workspace/file.js', 'file:///workspace/missing.js'])
@@ -75,13 +75,13 @@ test('getFileHashes batches uri hashing and primes subsequent content reads', as
 })
 
 test('getFileHashes skips disk hashing when there are no paths', async () => {
-  await expect(FileSystem.getFileHashes([])).resolves.toEqual([])
+  await expect(FileSystem.getFileHashes([])).resolves.toStrictEqual([])
 
   expect(getFileHashes).not.toHaveBeenCalled()
 })
 
 test('getFileHashes skips disk hashing for virtual files', async () => {
-  await expect(FileSystem.getFileHashes(['memfs:///workspace/file.js'])).resolves.toEqual([null])
+  await expect(FileSystem.getFileHashes(['memfs:///workspace/file.js'])).resolves.toStrictEqual([null])
 
   expect(getFileHashes).not.toHaveBeenCalled()
 })
@@ -91,7 +91,7 @@ test('getFileHashes keeps virtual and disk hash results in input order', async (
 
   await expect(
     FileSystem.getFileHashes(['memfs:///workspace/virtual.js', '/workspace/file.js', 'https://example.com/remote.js', '/workspace/missing.js']),
-  ).resolves.toEqual([null, 'content-hash', null, null])
+  ).resolves.toStrictEqual([null, 'content-hash', null, null])
 
   expect(getFileHashes).toHaveBeenCalledWith(['file:///workspace/file.js', 'file:///workspace/missing.js'])
 })
@@ -99,7 +99,7 @@ test('getFileHashes keeps virtual and disk hash results in input order', async (
 test('getFileHashes treats a failed batch as cache misses without individual requests', async () => {
   getFileHashes.mockRejectedValueOnce(new Error('Hashing unavailable'))
 
-  await expect(FileSystem.getFileHashes(['/workspace/first.js', '/workspace/second.js'])).resolves.toEqual([null, null])
+  await expect(FileSystem.getFileHashes(['/workspace/first.js', '/workspace/second.js'])).resolves.toStrictEqual([null, null])
 
   expect(getFileHash).not.toHaveBeenCalled()
 })
@@ -147,12 +147,12 @@ test('readFile preserves the read result when writing Cache Storage fails', asyn
 })
 
 test('readDirWithFileTypes converts an absolute path to a file uri', async () => {
-  await expect(FileSystem.readDirWithFileTypes('/workspace')).resolves.toEqual([{ isDirectory: false, isFile: true, name: 'eslint.config.js' }])
+  await expect(FileSystem.readDirWithFileTypes('/workspace')).resolves.toStrictEqual([{ isDirectory: false, isFile: true, name: 'eslint.config.js' }])
   expect(readDirWithFileTypes).toHaveBeenCalledWith('file:///workspace')
 })
 
 test('stat converts an absolute path to a file uri', async () => {
-  await expect(FileSystem.stat('/workspace/a.js')).resolves.toEqual({
+  await expect(FileSystem.stat('/workspace/a.js')).resolves.toStrictEqual({
     isDirectory: false,
     isFile: true,
   })
@@ -172,7 +172,7 @@ test.each([
       type,
     })),
   }
-  await expect(FileSystem.stat('memfs:///workspace/node_modules')).resolves.toEqual(expected)
+  await expect(FileSystem.stat('memfs:///workspace/node_modules')).resolves.toStrictEqual(expected)
 })
 
 test('preserves an existing file uri', async () => {
@@ -199,7 +199,7 @@ test('reads files without repeated warnings when persistent storage fails', asyn
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
   try {
     const files = Array.from({ length: 20 }, (_, index) => `/workspace/file-${index}.js`)
-    await expect(Promise.all(files.map(FileSystem.readFile))).resolves.toEqual(files.map(() => 'content'))
+    await expect(Promise.all(files.map(FileSystem.readFile))).resolves.toStrictEqual(files.map(() => 'content'))
     expect(readFile).toHaveBeenCalledTimes(files.length)
     expect(open).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledTimes(1)

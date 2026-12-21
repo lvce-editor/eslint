@@ -6,11 +6,11 @@ test('includes the extension icon', () => {
 })
 
 test('categorizes ESLint as a linter', () => {
-  expect(extension.categories).toEqual(['Linters'])
+  expect(extension.categories).toStrictEqual(['Linters'])
 })
 
 test('contributes the ESLint output channel', () => {
-  expect(extension.outputChannels).toEqual([
+  expect(extension.outputChannels).toStrictEqual([
     {
       id: 'eslint',
       label: 'ESLint',
@@ -39,8 +39,8 @@ test('declares the eslint evaluation worker', () => {
 })
 
 test('allows dynamic evaluation only in the evaluation worker', () => {
-  expect(extension.contentSecurityPolicy).toEqual(["default-src 'none'", "script-src 'self'"])
-  expect(extension.rpc.find((worker) => worker.id === 'builtin.eslint.module-resolution-worker')?.contentSecurityPolicy).toEqual([
+  expect(extension.contentSecurityPolicy).toStrictEqual(["default-src 'none'", "script-src 'self'"])
+  expect(extension.rpc.find((worker) => worker.id === 'builtin.eslint.module-resolution-worker')?.contentSecurityPolicy).toStrictEqual([
     "default-src 'none'",
     "script-src 'self'",
   ])

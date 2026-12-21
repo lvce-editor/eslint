@@ -4,7 +4,7 @@ import * as GetCodeActionProviders from '../src/parts/GetCodeActionProviders/Get
 test('registers code actions for supported languages', () => {
   const providers = GetCodeActionProviders.getCodeActionProviders()
 
-  expect(providers.map(({ id, languageId }) => ({ id, languageId }))).toEqual([
+  expect(providers.map(({ id, languageId }) => ({ id, languageId }))).toStrictEqual([
     { id: 'eslint.codeActions.javascript', languageId: 'javascript' },
     {
       id: 'eslint.codeActions.javascriptreact',

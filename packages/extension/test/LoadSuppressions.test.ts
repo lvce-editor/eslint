@@ -68,7 +68,7 @@ test('loads eslint-suppressions.json beside the eslint config', async () => {
       'src/file.js': { 'no-debugger': { count: 1 } },
     }),
   }
-  await expect(LoadSuppressions.loadSuppressions('/workspace/src/file.js', '/workspace/eslint.config.js')).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('/workspace/src/file.js', '/workspace/eslint.config.js')).resolves.toStrictEqual({
     baseDirectory: '/workspace',
     suppressions: {
       'src/file.js': { 'no-debugger': { count: 1 } },
@@ -80,7 +80,7 @@ test('finds eslint-suppressions.json in an ancestor directory', async () => {
   state.files = {
     '/workspace/eslint-suppressions.json': '{}',
   }
-  await expect(LoadSuppressions.loadSuppressions('/workspace/src/nested/file.js', null)).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('/workspace/src/nested/file.js', null)).resolves.toStrictEqual({
     baseDirectory: '/workspace',
     suppressions: {},
   })
@@ -91,7 +91,7 @@ test('uses the nearest eslint-suppressions.json', async () => {
     '/workspace/eslint-suppressions.json': '{"root.js":{}}',
     '/workspace/packages/app/eslint-suppressions.json': '{"file.js":{}}',
   }
-  await expect(LoadSuppressions.loadSuppressions('/workspace/packages/app/src/file.js', null)).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('/workspace/packages/app/src/file.js', null)).resolves.toStrictEqual({
     baseDirectory: '/workspace/packages/app',
     suppressions: { 'file.js': {} },
   })
@@ -117,7 +117,7 @@ test('supports virtual file system uris', async () => {
   state.files = {
     '/workspace/eslint-suppressions.json': '{}',
   }
-  await expect(LoadSuppressions.loadSuppressions('memfs:///workspace/src/file.js', null)).resolves.toEqual({
+  await expect(LoadSuppressions.loadSuppressions('memfs:///workspace/src/file.js', null)).resolves.toStrictEqual({
     baseDirectory: 'memfs:///workspace',
     suppressions: {},
   })

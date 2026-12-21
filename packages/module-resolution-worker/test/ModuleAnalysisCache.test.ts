@@ -32,8 +32,8 @@ test('stores computed analysis and reuses it from cache storage', async () => {
   const contentLength = new TextEncoder().encode(content).byteLength
   const compute = jest.fn(async () => analysis)
 
-  await expect(ModuleAnalysisCache.getOrCompute('commonjs/cjs/hash', isAnalysis, compute)).resolves.toEqual(analysis)
-  await expect(ModuleAnalysisCache.getOrCompute('commonjs/cjs/hash', isAnalysis, compute)).resolves.toEqual(analysis)
+  await expect(ModuleAnalysisCache.getOrCompute('commonjs/cjs/hash', isAnalysis, compute)).resolves.toStrictEqual(analysis)
+  await expect(ModuleAnalysisCache.getOrCompute('commonjs/cjs/hash', isAnalysis, compute)).resolves.toStrictEqual(analysis)
 
   expect(compute).toHaveBeenCalledTimes(1)
   expect(open).toHaveBeenCalledWith('eslint-module-analysis-v8')
@@ -56,7 +56,7 @@ test('coalesces concurrent analysis for the same content hash', async () => {
   await started
   finish({ source: 'transformed' })
 
-  await expect(Promise.all([first, second])).resolves.toEqual([{ source: 'transformed' }, { source: 'transformed' }])
+  await expect(Promise.all([first, second])).resolves.toStrictEqual([{ source: 'transformed' }, { source: 'transformed' }])
   expect(compute).toHaveBeenCalledTimes(1)
   expect(put).toHaveBeenCalledTimes(1)
 })
@@ -65,7 +65,7 @@ test('recomputes invalid cached analysis', async () => {
   cacheEntries.set('https://eslint-module-analysis-cache.invalid/module/js/hash', Response.json({ source: 42 }))
   const compute = jest.fn(async () => ({ source: 'transformed' }))
 
-  await expect(ModuleAnalysisCache.getOrCompute('module/js/hash', isAnalysis, compute)).resolves.toEqual({ source: 'transformed' })
+  await expect(ModuleAnalysisCache.getOrCompute('module/js/hash', isAnalysis, compute)).resolves.toStrictEqual({ source: 'transformed' })
 
   expect(compute).toHaveBeenCalledTimes(1)
   expect(put).toHaveBeenCalledTimes(1)
@@ -75,7 +75,7 @@ test('falls back when cache storage is unavailable', async () => {
   open.mockRejectedValueOnce(new Error('Cache unavailable'))
   const compute = jest.fn(async () => ({ source: 'transformed' }))
 
-  await expect(ModuleAnalysisCache.getOrCompute('module/js/hash', isAnalysis, compute)).resolves.toEqual({ source: 'transformed' })
+  await expect(ModuleAnalysisCache.getOrCompute('module/js/hash', isAnalysis, compute)).resolves.toStrictEqual({ source: 'transformed' })
 
   expect(compute).toHaveBeenCalledTimes(1)
 })
@@ -92,7 +92,7 @@ test('recomputes analysis when reading the cached response body fails', async ()
   )
   const compute = jest.fn(async () => ({ source: 'transformed' }))
 
-  await expect(ModuleAnalysisCache.getOrCompute('module/js/hash', isAnalysis, compute)).resolves.toEqual({ source: 'transformed' })
+  await expect(ModuleAnalysisCache.getOrCompute('module/js/hash', isAnalysis, compute)).resolves.toStrictEqual({ source: 'transformed' })
   expect(compute).toHaveBeenCalledTimes(1)
 })
 
@@ -105,6 +105,6 @@ test('compresses large analyses and reuses them without recomputing', async () =
   const response = put.mock.calls[0][1]
   const storedContent = await response.clone().arrayBuffer()
   expect(storedContent.byteLength).toBeLessThan(analysis.source.length / 4)
-  await expect(ModuleAnalysisCache.getOrCompute('large-analysis', isAnalysis, compute)).resolves.toEqual(analysis)
+  await expect(ModuleAnalysisCache.getOrCompute('large-analysis', isAnalysis, compute)).resolves.toStrictEqual(analysis)
   expect(compute).toHaveBeenCalledTimes(1)
 })

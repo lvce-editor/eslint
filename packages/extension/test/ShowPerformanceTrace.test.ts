@@ -32,7 +32,7 @@ test('uses the last linted document when the active document command is unavaila
     throw new Error('Command "GetActiveEditor.getTextDocument" not found (renderer worker)')
   })
 
-  await expect(ShowPerformanceTrace.getActiveTextDocumentWithDependencies(executeCommand, () => document)).resolves.toEqual(document)
+  await expect(ShowPerformanceTrace.getActiveTextDocumentWithDependencies(executeCommand, () => document)).resolves.toStrictEqual(document)
 })
 
 test('does not use a stale document when the active document command reports no editor', async () => {
@@ -87,7 +87,7 @@ test('resolves the active document and opens a successful performance trace', as
   expect(trace.fresh).toBe(true)
   expect(trace.file.uri).toBe('file:///workspace/test.js')
   expect(trace.configPath).toBe('file:///workspace/eslint.config.js')
-  expect(trace.configDiscovery).toEqual({
+  expect(trace.configDiscovery).toStrictEqual({
     ...configDiscovery,
     configPath: 'file:///workspace/eslint.config.js',
     directories: ['file:///workspace'],
@@ -137,7 +137,7 @@ test('preserves file system provider schemes in performance trace uris', async (
 
   expect(trace.file.uri).toBe(providerDocument.uri)
   expect(trace.configPath).toBe(providerConfigDiscovery.configPath)
-  expect(trace.configDiscovery?.directories).toEqual(providerConfigDiscovery.directories)
+  expect(trace.configDiscovery?.directories).toStrictEqual(providerConfigDiscovery.directories)
   expect(trace.configResolution?.files[0].uri).toBe(providerResolutionStats.files[0].path)
   expect('path' in trace.configResolution!.files[0]).toBe(false)
   expect(trace.eslintResolution?.files[0].uri).toBe(providerResolutionStats.files[0].path)
@@ -165,7 +165,7 @@ test('opens a trace error when no config is found', async () => {
     },
     stage: 'configDiscovery',
   })
-  expect(trace.configDiscovery?.directories).toEqual(['file:///workspace'])
+  expect(trace.configDiscovery?.directories).toStrictEqual(['file:///workspace'])
   expect(lint).not.toHaveBeenCalled()
   expect(openTrace).toHaveBeenCalledWith(trace)
 })
@@ -192,7 +192,7 @@ test('preserves config evaluation errors in the opened trace', async () => {
     openTrace,
   })
 
-  expect(trace.error).toEqual({
+  expect(trace.error).toStrictEqual({
     details: {
       message: 'Unexpected token',
       name: 'SyntaxError',

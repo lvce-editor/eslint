@@ -87,7 +87,7 @@ test('restores an unchanged lint result without revalidating warm graph revision
 
   await LintResultCache.save('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js', undefined, results)
 
-  await expect(LintResultCache.restore('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toEqual(results)
+  await expect(LintResultCache.restore('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toStrictEqual(results)
   expect(getFileHashes).toHaveBeenCalledTimes(3)
   expect(open).toHaveBeenCalledWith('eslint-lint-result-v1')
   const response = cacheEntries.get('https://eslint-lint-result.invalid/%2Fworkspace%2Fsrc%2Ffile.ts')
@@ -119,7 +119,7 @@ test('does not restore diagnostics while graph invalidation is deferred', async 
   await expect(LintResultCache.restore('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toBeUndefined()
 
   LintResultCache.clearInvalidatedGraphCacheKeys([configCacheKey])
-  await expect(LintResultCache.restore('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toEqual([])
+  await expect(LintResultCache.restore('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toStrictEqual([])
 })
 
 test('retries a missing graph revision after the graph is populated', async () => {
@@ -127,7 +127,7 @@ test('retries a missing graph revision after the graph is populated', async () =
 
   await setProjectGraphs()
   await LintResultCache.save('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js', undefined, [])
-  await expect(LintResultCache.restore('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toEqual([])
+  await expect(LintResultCache.restore('var value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toStrictEqual([])
 })
 
 test('does not reuse diagnostics when a shared config dependency changes', async () => {
@@ -148,7 +148,7 @@ test('invalidates persisted diagnostics when deferred dictionary contents change
     [dictionary]: 'utf8',
   })
   await LintResultCache.save('const value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js', undefined, [])
-  await expect(LintResultCache.restore('const value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toEqual([])
+  await expect(LintResultCache.restore('const value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toStrictEqual([])
   hashes.set(dictionary, 'new-dictionary-hash')
   LintResultCache.clearRevisionCache()
   await expect(LintResultCache.restore('const value = 1', '/workspace/src/file.ts', '/workspace/eslint.config.js')).resolves.toBeUndefined()

@@ -55,7 +55,7 @@ test('saves a compiled graph with portable uris', async () => {
   expect(response?.headers.get('Content-Length')).toBe(String(new TextEncoder().encode(content).byteLength))
   expect(response?.headers.get('Content-Type')).toBe('application/json')
   expect(Date.parse(response?.headers.get('Expires') || '')).toBeGreaterThan(Date.now())
-  await expect(response?.json()).resolves.toEqual({
+  await expect(response?.json()).resolves.toStrictEqual({
     deferredFiles: {},
     entry: 'file:///workspace/eslint.config.js',
     files: [
@@ -84,7 +84,7 @@ test('saves a compiled graph with portable uris', async () => {
     'https://eslint-compiled-module-graph.invalid/module/file/workspace/eslint.config.js/file/workspace/src/file.ts',
   )
   expect(Date.parse(compiledResponse?.headers.get('Expires') || '')).toBeGreaterThan(Date.now())
-  await expect(compiledResponse?.json()).resolves.toEqual({
+  await expect(compiledResponse?.json()).resolves.toStrictEqual({
     entrySource: 'module.exports = []',
     files: [
       {
@@ -127,7 +127,7 @@ test('restores a compiled graph after validating every hash in one request', asy
   getFileHashes.mockClear()
   match.mockClear()
 
-  await expect(ModuleGraphCache.restore('module:file:///workspace/eslint.config.js')).resolves.toEqual({
+  await expect(ModuleGraphCache.restore('module:file:///workspace/eslint.config.js')).resolves.toStrictEqual({
     deferredFiles: {},
     entry: '/workspace/eslint.config.js',
     entrySource: 'module.exports = []',
@@ -159,7 +159,7 @@ test('round-trips binary virtual files', async () => {
     resolutions: {},
   })
 
-  await expect(ModuleGraphCache.restore('module:file:///workspace/eslint.config.js')).resolves.toEqual({
+  await expect(ModuleGraphCache.restore('module:file:///workspace/eslint.config.js')).resolves.toStrictEqual({
     deferredFiles: {},
     entry: '/workspace/eslint.config.js',
     entrySource: 'module.exports = []',
@@ -185,7 +185,7 @@ test('restores compiled modules and files from batched cache records', async () 
   })
   match.mockClear()
 
-  await expect(ModuleGraphCache.restore('module:file:///workspace/eslint.config.js')).resolves.toEqual({
+  await expect(ModuleGraphCache.restore('module:file:///workspace/eslint.config.js')).resolves.toStrictEqual({
     deferredFiles: {},
     entry: '/workspace/eslint.config.js',
     entrySource: 'module.exports = []',
@@ -311,7 +311,7 @@ test('restores dictionary discovery metadata without hashing or retaining its co
     resolutions: {},
   })
   const restored = await ModuleGraphCache.restore('module:file:///workspace/eslint.config.js:')
-  expect(restored?.deferredFiles).toEqual(deferredFiles)
-  expect(restored?.files).toEqual({})
+  expect(restored?.deferredFiles).toStrictEqual(deferredFiles)
+  expect(restored?.files).toStrictEqual({})
   expect(getFileHashes).toHaveBeenCalledWith(['file:///workspace/eslint.config.js'])
 })

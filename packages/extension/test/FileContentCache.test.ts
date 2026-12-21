@@ -53,7 +53,7 @@ test('stops retrying unavailable storage and warns once', async () => {
   open.mockRejectedValue(new TypeError('Failed to fetch'))
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
   try {
-    await expect(Promise.all([FileContentCache.getText('first'), FileContentCache.getText('second')])).resolves.toEqual([undefined, undefined])
+    await expect(Promise.all([FileContentCache.getText('first'), FileContentCache.getText('second')])).resolves.toStrictEqual([undefined, undefined])
     await expect(FileContentCache.getText('third')).resolves.toBeUndefined()
     await expect(FileContentCache.setText('third', 'content')).resolves.toBeUndefined()
     expect(open).toHaveBeenCalledTimes(1)

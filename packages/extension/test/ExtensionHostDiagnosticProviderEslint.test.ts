@@ -54,7 +54,7 @@ test('returns no diagnostics when the workspace has no eslint config', async () 
   }
   const diagnostics = await DiagnosticProvider.provideDiagnostics(textDocument)
 
-  expect(diagnostics).toEqual([])
+  expect(diagnostics).toStrictEqual([])
   expect(LastTextDocument.get()).toBe(textDocument)
 })
 
@@ -64,7 +64,7 @@ test('attributes invalid config errors to the config location', async () => {
     uri: '/workspace/src/file.ts',
   })
 
-  expect(diagnostics).toEqual([
+  expect(diagnostics).toStrictEqual([
     {
       columnIndex: 0,
       endColumnIndex: 0,
@@ -84,7 +84,7 @@ test('loads config for a file uri with a single slash', async () => {
     uri: 'file:/workspace/src/file.ts',
   })
 
-  expect(diagnostics).toEqual([
+  expect(diagnostics).toStrictEqual([
     {
       columnIndex: 0,
       endColumnIndex: 0,
@@ -110,7 +110,7 @@ test('skips unchanged content before config discovery and lints edits', async ()
       return readDir(uri)
     },
   }
-  expect(await DiagnosticProvider.provideDiagnostics(textDocument)).toEqual([])
+  expect(await DiagnosticProvider.provideDiagnostics(textDocument)).toStrictEqual([])
   expect(LastTextDocument.get()).toBe(textDocument)
   expect(reads).toBe(0)
   expect(EslintEvaluationWorker.state.rpcPromise).toBeUndefined()
@@ -123,7 +123,7 @@ test('skips unchanged content before config discovery and lints edits', async ()
   ).toHaveLength(1)
   expect(reads).toBeGreaterThan(0)
   expect(EslintEvaluationWorker.state.rpcPromise).toBeDefined()
-  expect(await DiagnosticProvider.provideDiagnostics(textDocument)).toEqual([])
+  expect(await DiagnosticProvider.provideDiagnostics(textDocument)).toStrictEqual([])
 })
 
 test.each([
