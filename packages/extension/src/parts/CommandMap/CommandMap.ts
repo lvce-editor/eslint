@@ -1,10 +1,6 @@
 import { CommandNotFoundError } from '../CommandNotFoundError/CommandNotFoundError.ts'
+import * as EslintOutputChannel from '../EslintOutputChannel/EslintOutputChannel.ts'
 import * as FileSystem from '../FileSystem/FileSystem.ts'
-
-const log = (message: string): void => {
-  // eslint-disable-next-line no-console
-  console.info(message)
-}
 
 export const getFn = (method: string): ((...args: readonly never[]) => unknown) => {
   switch (method) {
@@ -17,7 +13,7 @@ export const getFn = (method: string): ((...args: readonly never[]) => unknown) 
     case 'FileSystem.stat':
       return FileSystem.stat
     case 'OutputChannel.log':
-      return log
+      return EslintOutputChannel.log
     default:
       throw new CommandNotFoundError(method)
   }
