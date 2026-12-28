@@ -2,6 +2,7 @@ import type { Disposable } from '@lvce-editor/api'
 import { activate as activateExtensionApi, registerCodeActionsProvider, registerCommand, registerDiagnosticProvider } from '@lvce-editor/api'
 import * as ClearCache from '../ClearCache/ClearCache.ts'
 import * as EslintEvaluationWorker from '../EslintEvaluationWorker/EslintEvaluationWorker.ts'
+import * as EslintOutputChannel from '../EslintOutputChannel/EslintOutputChannel.ts'
 import * as GetCodeActionProviders from '../GetCodeActionProviders/GetCodeActionProviders.ts'
 import * as GetDiagnosticProviders from '../GetDiagnosticProviders/GetDiagnosticProviders.ts'
 import * as HandleFileChanges from '../HandleFileChanges/HandleFileChanges.ts'
@@ -16,6 +17,7 @@ const state = {
 
 const registerProviders = (): void => {
   // API message ports snapshot the registry, so register before further awaits.
+  EslintOutputChannel.register()
   state.fileChangeHandler = HandleFileChanges.register()
   registerCommand({
     execute: ClearCache.clearCache,
