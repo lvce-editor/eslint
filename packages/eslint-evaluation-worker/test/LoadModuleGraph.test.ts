@@ -583,6 +583,21 @@ test('reads preloaded virtual files through file URL objects', () => {
   expect(value).toStrictEqual(['safe', 'safe', true, true])
 })
 
+test('evaluates plugin modules that read preloaded files through relative URL objects', () => {
+  // Module-level readFileSync(new URL(name, import.meta.url)) in a plugin, after import.meta.url is substituted.
+  const value = LoadModuleGraph.loadModuleGraph({
+    ...graph(
+      {
+        '/workspace/eslint.config.js': `module.exports = require('plugin')`,
+        '/workspace/node_modules/plugin/dist/index.js': `const fs = require('node:fs'); const data = JSON.parse(fs.readFileSync(new URL('test-api-methods.json', 'file:///workspace/node_modules/plugin/dist/index.js'), 'utf8')); module.exports = data`,
+      },
+      { '/workspace/eslint.config.js\0plugin': '/workspace/node_modules/plugin/dist/index.js' },
+    ),
+    files: { '/workspace/node_modules/plugin/dist/test-api-methods.json': '["a"]' },
+  })
+  expect(value).toStrictEqual(['a'])
+})
+
 test('exposes non-module workspace files with node buffer decoding', () => {
   const value = LoadModuleGraph.loadModuleGraph({
     ...graph({
